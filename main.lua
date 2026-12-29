@@ -1,18 +1,197 @@
 --[[
-    ELITE SCRIPT — GLASS MOBILE KEYBOARD EDITION (Single Script)
-    loadstring(game:HttpGet("https://raw.githubusercontent.com/nithish-dev0364/iy-glass/main/main.lua"))()
+    ELITE SCRIPT — INFINITE YIELD (Midnight Cyan-Violet Edition)
+    - Smooth Elite Script Intro Banner
+    - Center Medium Panel + Top Drag Grip
+    - Fixed Smooth Dragging for Floating "F" Button
+    - Default Mobile Keyboard + 1-Tap Recent + Auto-Respawn Loop (🔁)
 ]]
 
 -- ============================================================
---  CLEANUP OLD OVERLAY
+--  CLEANUP OLD OVERLAY & BANNER
 -- ============================================================
 pcall(function()
-    local parent = gethui and gethui() or game:GetService("CoreGui")
-    local old = parent:FindFirstChild("IY_GlassOverlay")
-    if old then old:Destroy() end
-    local oldCore = game:GetService("CoreGui"):FindFirstChild("IY_GlassOverlay")
-    if oldCore then oldCore:Destroy() end
+    local parent = (gethui and gethui()) or game:GetService("CoreGui")
+    for _, name in ipairs({"IY_GlassOverlay", "EliteScript_Banner"}) do
+        local old = parent:FindFirstChild(name)
+        if old then old:Destroy() end
+        local oldCore = game:GetService("CoreGui"):FindFirstChild(name)
+        if oldCore then oldCore:Destroy() end
+    end
 end)
+
+-- ============================================================
+--  THEME COLORS (Midnight Glass + Cyan / Violet Gradient)
+-- ============================================================
+local THEME = {
+    BG_DARK      = Color3.fromRGB(14, 16, 26),
+    BG_SUB       = Color3.fromRGB(26, 29, 44),
+    BTN_BG       = Color3.fromRGB(36, 40, 60),
+    CYAN         = Color3.fromRGB(0, 210, 255),
+    VIOLET       = Color3.fromRGB(138, 92, 246),
+    ROSE         = Color3.fromRGB(244, 63, 94),
+    TEXT         = Color3.fromRGB(245, 247, 255),
+    TEXT_DIM     = Color3.fromRGB(155, 165, 195),
+    STROKE       = Color3.fromRGB(255, 255, 255),
+}
+
+local function addAccentGradient(parent, rotation)
+    local g = Instance.new("UIGradient")
+    g.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, THEME.CYAN),
+        ColorSequenceKeypoint.new(1, THEME.VIOLET),
+    })
+    g.Rotation = rotation or 45
+    g.Parent = parent
+    return g
+end
+
+-- ============================================================
+--  INTRO ANIMATION: ELITE SCRIPT BANNER
+-- ============================================================
+local function playEliteBanner()
+    local TweenService = game:GetService("TweenService")
+    local CoreGui      = game:GetService("CoreGui")
+    local parentGui    = (gethui and gethui()) or CoreGui
+
+    local bannerGui = Instance.new("ScreenGui")
+    bannerGui.Name = "EliteScript_Banner"
+    bannerGui.ResetOnSpawn = false
+    bannerGui.DisplayOrder = 2147483647
+    bannerGui.IgnoreGuiInset = true
+    bannerGui.Parent = parentGui
+
+    local backdrop = Instance.new("Frame")
+    backdrop.Size = UDim2.new(1, 0, 1, 0)
+    backdrop.BackgroundColor3 = Color3.fromRGB(6, 8, 16)
+    backdrop.BackgroundTransparency = 1
+    backdrop.BorderSizePixel = 0
+    backdrop.Parent = bannerGui
+
+    local card = Instance.new("Frame")
+    card.AnchorPoint = Vector2.new(0.5, 0.5)
+    card.Position = UDim2.new(0.5, 0, 0.56, 0)
+    card.Size = UDim2.new(0, 320, 0, 104)
+    card.BackgroundColor3 = THEME.BG_DARK
+    card.BackgroundTransparency = 1
+    card.BorderSizePixel = 0
+    card.ClipsDescendants = true
+    card.Parent = bannerGui
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 16)
+
+    local cardStroke = Instance.new("UIStroke", card)
+    cardStroke.Color = THEME.STROKE
+    cardStroke.Transparency = 1
+    cardStroke.Thickness = 1.5
+    addAccentGradient(cardStroke, 35)
+
+    local cardScale = Instance.new("UIScale", card)
+    cardScale.Scale = 0.85
+
+    local topGlow = Instance.new("Frame")
+    topGlow.Size = UDim2.new(1, 0, 0, 3)
+    topGlow.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    topGlow.BackgroundTransparency = 1
+    topGlow.BorderSizePixel = 0
+    topGlow.Parent = card
+    addAccentGradient(topGlow, 0)
+
+    local shimmer = Instance.new("Frame")
+    shimmer.Size = UDim2.new(0.35, 0, 1.8, 0)
+    shimmer.Position = UDim2.new(-0.5, 0, -0.4, 0)
+    shimmer.Rotation = 20
+    shimmer.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    shimmer.BackgroundTransparency = 0.86
+    shimmer.BorderSizePixel = 0
+    shimmer.Parent = card
+
+    local shimmerGrad = Instance.new("UIGradient", shimmer)
+    shimmerGrad.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 1),
+        NumberSequenceKeypoint.new(0.5, 0.25),
+        NumberSequenceKeypoint.new(1, 1)
+    })
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -24, 0, 34)
+    title.Position = UDim2.new(0, 12, 0, 18)
+    title.BackgroundTransparency = 1
+    title.Text = "ELITE SCRIPT"
+    title.TextColor3 = THEME.TEXT
+    title.TextTransparency = 1
+    title.Font = Enum.Font.GothamBlack
+    title.TextSize = 25
+    title.Parent = card
+
+    local subtitle = Instance.new("TextLabel")
+    subtitle.Size = UDim2.new(1, -24, 0, 18)
+    subtitle.Position = UDim2.new(0, 12, 0, 52)
+    subtitle.BackgroundTransparency = 1
+    subtitle.Text = "Infinite Yield  •  Smart Edition"
+    subtitle.TextColor3 = THEME.CYAN
+    subtitle.TextTransparency = 1
+    subtitle.Font = Enum.Font.GothamSemibold
+    subtitle.TextSize = 12
+    subtitle.Parent = card
+
+    local barBg = Instance.new("Frame")
+    barBg.Size = UDim2.new(1, -36, 0, 4)
+    barBg.Position = UDim2.new(0, 18, 1, -16)
+    barBg.BackgroundColor3 = THEME.STROKE
+    barBg.BackgroundTransparency = 1
+    barBg.BorderSizePixel = 0
+    barBg.Parent = card
+    Instance.new("UICorner", barBg).CornerRadius = UDim.new(1, 0)
+
+    local barFill = Instance.new("Frame")
+    barFill.Size = UDim2.new(0, 0, 1, 0)
+    barFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    barFill.BackgroundTransparency = 1
+    barFill.BorderSizePixel = 0
+    barFill.Parent = barBg
+    Instance.new("UICorner", barFill).CornerRadius = UDim.new(1, 0)
+    addAccentGradient(barFill, 0)
+
+    local easeIn = TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+    TweenService:Create(backdrop, easeIn, { BackgroundTransparency = 0.65 }):Play()
+    TweenService:Create(card, easeIn, { Position = UDim2.new(0.5, 0, 0.5, 0), BackgroundTransparency = 0.14 }):Play()
+    TweenService:Create(cardScale, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+    TweenService:Create(cardStroke, easeIn, { Transparency = 0.45 }):Play()
+    TweenService:Create(topGlow, easeIn, { BackgroundTransparency = 0.05 }):Play()
+    TweenService:Create(title, easeIn, { TextTransparency = 0 }):Play()
+    TweenService:Create(subtitle, easeIn, { TextTransparency = 0.1 }):Play()
+    TweenService:Create(barBg, easeIn, { BackgroundTransparency = 0.88 }):Play()
+    TweenService:Create(barFill, easeIn, { BackgroundTransparency = 0 }):Play()
+
+    task.wait(0.22)
+
+    TweenService:Create(shimmer, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+        Position = UDim2.new(1.3, 0, -0.4, 0)
+    }):Play()
+
+    local loadTween = TweenService:Create(barFill, TweenInfo.new(1.05, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+        Size = UDim2.new(1, 0, 1, 0)
+    })
+    loadTween:Play()
+    loadTween.Completed:Wait()
+    task.wait(0.15)
+
+    local easeOut = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+    TweenService:Create(backdrop, easeOut, { BackgroundTransparency = 1 }):Play()
+    TweenService:Create(card, easeOut, { Position = UDim2.new(0.5, 0, 0.44, 0), BackgroundTransparency = 1 }):Play()
+    TweenService:Create(cardScale, easeOut, { Scale = 0.9 }):Play()
+    TweenService:Create(cardStroke, easeOut, { Transparency = 1 }):Play()
+    TweenService:Create(topGlow, easeOut, { BackgroundTransparency = 1 }):Play()
+    TweenService:Create(title, easeOut, { TextTransparency = 1 }):Play()
+    TweenService:Create(subtitle, easeOut, { TextTransparency = 1 }):Play()
+    TweenService:Create(barBg, easeOut, { BackgroundTransparency = 1 }):Play()
+    local exitFill = TweenService:Create(barFill, easeOut, { BackgroundTransparency = 1 })
+    exitFill:Play()
+    exitFill.Completed:Wait()
+
+    bannerGui:Destroy()
+end
+
+playEliteBanner()
 
 -- ============================================================
 --  PART 1: LOAD ORIGINAL INFINITE YIELD
@@ -24,93 +203,17 @@ if not IY_LOADED then
     if not ok then
         warn("[Elite Script] Failed to load base IY: " .. tostring(err))
     end
-    task.wait(1.5)
+    task.wait(1.2)
 end
 
 -- ============================================================
---  PART 2: GLASS OVERLAY + COMPACT KEYBOARD
+--  PART 2: SMART GLASS OVERLAY (CENTER MEDIUM + DRAG GRIP)
 -- ============================================================
 local Players          = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local TweenService     = game:GetService("TweenService")
-local RunService       = game:GetService("RunService")
 local CoreGui          = game:GetService("CoreGui")
 
-local LP = Players.LocalPlayer
-
-local GLASS_BG       = Color3.fromRGB(22, 22, 28)
-local GLASS_BG_T     = 0.22
-local GLASS_STROKE   = Color3.fromRGB(255, 255, 255)
-local GLASS_STROKE_T = 0.78
-local TEXT_COL       = Color3.fromRGB(245, 245, 250)
-local SUB_BG         = Color3.fromRGB(40, 40, 48)
-local SUB_BG_T       = 0.35
-local KEY_BG         = Color3.fromRGB(58, 58, 68)
-local KEY_BG_T       = 0.12
-local KEY_SPECIAL    = Color3.fromRGB(88, 88, 102)
-local ACCENT_ON      = Color3.fromRGB(46, 204, 113)
-local ELITE_CYAN     = Color3.fromRGB(0, 220, 255)
-local ELITE_PURPLE   = Color3.fromRGB(160, 90, 255)
-
-local function makeGlass(parent, size, pos, radius)
-    local f = Instance.new("Frame")
-    f.Parent = parent
-    f.Size = size
-    f.Position = pos
-    f.BackgroundColor3 = GLASS_BG
-    f.BackgroundTransparency = GLASS_BG_T
-    f.BorderSizePixel = 0
-    f.ZIndex = 10
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, radius or 12)
-    c.Parent = f
-    local s = Instance.new("UIStroke")
-    s.Color = GLASS_STROKE
-    s.Transparency = GLASS_STROKE_T
-    s.Thickness = 1
-    s.Parent = f
-    return f
-end
-
-local function makeKey(parent, text, bg, textSize, onClick)
-    local b = Instance.new("TextButton")
-    b.Parent = parent
-    b.BackgroundColor3 = bg
-    b.BackgroundTransparency = KEY_BG_T
-    b.BorderSizePixel = 0
-    b.Text = text
-    b.TextColor3 = TEXT_COL
-    b.Font = Enum.Font.GothamMedium
-    b.TextSize = textSize or 11
-    b.AutoButtonColor = true
-    b.ZIndex = 16
-    b.Active = true
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 5)
-    c.Parent = b
-    local s = Instance.new("UIStroke")
-    s.Color = GLASS_STROKE
-    s.Transparency = 0.88
-    s.Thickness = 1
-    s.Parent = b
-
-    local last = 0
-    local function fire()
-        local now = tick()
-        if now - last < 0.08 then return end
-        last = now
-        onClick()
-    end
-    b.Activated:Connect(fire)
-    b.InputEnded:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-            fire()
-        end
-    end)
-    return b
-end
-
--- ---------- ScreenGui ----------
 local sg = Instance.new("ScreenGui")
 sg.Name = "IY_GlassOverlay"
 sg.ResetOnSpawn = false
@@ -118,138 +221,7 @@ sg.DisplayOrder = 2147483647
 sg.IgnoreGuiInset = true
 sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 pcall(function()
-    if gethui then sg.Parent = gethui() else sg.Parent = CoreGui end
-end)
-
--- ============================================================
---  3-SECOND OPENING ANIMATION ("Elite Script")
--- ============================================================
-local introGui = Instance.new("ScreenGui")
-introGui.Name = "EliteIntro"
-introGui.ResetOnSpawn = false
-introGui.DisplayOrder = 2147483647
-introGui.IgnoreGuiInset = true
-pcall(function()
-    if gethui then introGui.Parent = gethui() else introGui.Parent = CoreGui end
-end)
-
-local introDim = Instance.new("Frame")
-introDim.Parent = introGui
-introDim.Size = UDim2.fromScale(1, 1)
-introDim.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-introDim.BackgroundTransparency = 1
-introDim.BorderSizePixel = 0
-introDim.ZIndex = 1
-
-local introGlow = Instance.new("Frame")
-introGlow.Parent = introGui
-introGlow.AnchorPoint = Vector2.new(0.5, 0.5)
-introGlow.Position = UDim2.fromScale(0.5, 0.5)
-introGlow.Size = UDim2.new(0, 0, 0, 0)
-introGlow.BackgroundColor3 = ELITE_CYAN
-introGlow.BackgroundTransparency = 0.85
-introGlow.BorderSizePixel = 0
-introGlow.ZIndex = 2
-local igCorner = Instance.new("UICorner"); igCorner.CornerRadius = UDim.new(1, 0); igCorner.Parent = introGlow
-
-local introCard = Instance.new("Frame")
-introCard.Parent = introGui
-introCard.AnchorPoint = Vector2.new(0.5, 0.5)
-introCard.Position = UDim2.fromScale(0.5, 0.5)
-introCard.Size = UDim2.new(0, 320, 0, 140)
-introCard.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
-introCard.BackgroundTransparency = 1
-introCard.BorderSizePixel = 0
-introCard.ZIndex = 3
-local icCorner = Instance.new("UICorner"); icCorner.CornerRadius = UDim.new(0, 22); icCorner.Parent = introCard
-local icStroke = Instance.new("UIStroke"); icStroke.Color = ELITE_CYAN; icStroke.Transparency = 1; icStroke.Thickness = 2; icStroke.Parent = introCard
-
-local introTitle = Instance.new("TextLabel")
-introTitle.Parent = introCard
-introTitle.Size = UDim2.new(1, -40, 0, 64)
-introTitle.Position = UDim2.new(0, 20, 0, 24)
-introTitle.BackgroundTransparency = 1
-introTitle.Text = "Elite Script"
-introTitle.TextColor3 = Color3.fromRGB(245, 245, 250)
-introTitle.TextTransparency = 1
-introTitle.Font = Enum.Font.GothamBlack
-introTitle.TextSize = 34
-introTitle.ZIndex = 4
-
-local introSub = Instance.new("TextLabel")
-introSub.Parent = introCard
-introSub.Size = UDim2.new(1, -40, 0, 24)
-introSub.Position = UDim2.new(0, 20, 0, 88)
-introSub.BackgroundTransparency = 1
-introSub.Text = "Infinite Yield • Mobile Edition"
-introSub.TextColor3 = ELITE_CYAN
-introSub.TextTransparency = 1
-introSub.Font = Enum.Font.GothamMedium
-introSub.TextSize = 13
-introSub.ZIndex = 4
-
-local introLine = Instance.new("Frame")
-introLine.Parent = introCard
-introLine.Size = UDim2.new(0, 0, 0, 2)
-introLine.Position = UDim2.new(0.5, 0, 0, 78)
-introLine.AnchorPoint = Vector2.new(0.5, 0)
-introLine.BackgroundColor3 = ELITE_CYAN
-introLine.BackgroundTransparency = 1
-introLine.BorderSizePixel = 0
-introLine.ZIndex = 4
-
-task.spawn(function()
-    task.wait(0.3)
-
-    -- Fade in backdrop dim
-    TweenService:Create(introDim, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { BackgroundTransparency = 0.45 }):Play()
-
-    -- Glow circle grow
-    TweenService:Create(introGlow, TweenInfo.new(0.8, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-        Size = UDim2.new(0, 480, 0, 480),
-        BackgroundTransparency = 0.92
-    }):Play()
-
-    -- Card pop-in
-    introCard.Size = UDim2.new(0, 0, 0, 0)
-    TweenService:Create(introCard, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-        Size = UDim2.new(0, 320, 0, 140),
-        BackgroundTransparency = 0.15
-    }):Play()
-    TweenService:Create(icStroke, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { Transparency = 0.3 }):Play()
-
-    task.wait(0.35)
-
-    -- Title fade in
-    TweenService:Create(introTitle, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { TextTransparency = 0 }):Play()
-
-    task.wait(0.25)
-    -- Sub fade in
-    TweenService:Create(introSub, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { TextTransparency = 0 }):Play()
-
-    -- Line grow
-    TweenService:Create(introLine, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-        Size = UDim2.new(0.7, 0, 0, 2),
-        BackgroundTransparency = 0
-    }):Play()
-
-    -- Hold total ~3s from start
-    task.wait(1.4)
-
-    -- Fade out everything
-    TweenService:Create(introCard, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {
-        BackgroundTransparency = 1,
-        Position = UDim2.fromScale(0.5, 0.42)
-    }):Play()
-    TweenService:Create(icStroke, TweenInfo.new(0.5), { Transparency = 1 }):Play()
-    TweenService:Create(introTitle, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
-    TweenService:Create(introSub, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
-    TweenService:Create(introLine, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
-    TweenService:Create(introGlow, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
-    TweenService:Create(introDim, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
-
-    task.wait(0.55)
-    introGui:Destroy()
+    sg.Parent = (gethui and gethui()) or CoreGui
 end)
 
 -- Hide duplicate original IY UI
@@ -268,112 +240,231 @@ task.spawn(function()
 end)
 
 -- ============================================================
---  FLOATING "F" BUTTON (Small 46x46, smooth drag)
+--  FLOATING "F" BUTTON (FIXED SMOOTH GLOBAL DRAG + TAP)
 -- ============================================================
 local touchBar = Instance.new("TextButton")
 touchBar.Name = "F_Floating"
 touchBar.Parent = sg
-touchBar.Size = UDim2.new(0, 46, 0, 46)
-touchBar.Position = UDim2.new(1, -60, 0.5, -23)
-touchBar.BackgroundColor3 = GLASS_BG
-touchBar.BackgroundTransparency = GLASS_BG_T
+touchBar.AnchorPoint = Vector2.new(0, 0)
+touchBar.Size = UDim2.new(0, 48, 0, 48)
+touchBar.Position = UDim2.new(1, -64, 0.5, -24)
+touchBar.BackgroundColor3 = THEME.BG_DARK
+touchBar.BackgroundTransparency = 0.15
 touchBar.BorderSizePixel = 0
 touchBar.Text = "F"
-touchBar.TextColor3 = TEXT_COL
-touchBar.Font = Enum.Font.GothamBold
+touchBar.TextColor3 = THEME.TEXT
+touchBar.Font = Enum.Font.GothamBlack
 touchBar.TextSize = 22
 touchBar.AutoButtonColor = false
 touchBar.Active = true
 touchBar.ZIndex = 50
+Instance.new("UICorner", touchBar).CornerRadius = UDim.new(1, 0)
 
-local tbc = Instance.new("UICorner")
-tbc.CornerRadius = UDim.new(1, 0)
-tbc.Parent = touchBar
-
-local tbs = Instance.new("UIStroke")
-tbs.Color = GLASS_STROKE
-tbs.Transparency = GLASS_STROKE_T
-tbs.Thickness = 1.5
-tbs.Parent = touchBar
+local tbs = Instance.new("UIStroke", touchBar)
+tbs.Color = THEME.STROKE
+tbs.Transparency = 0.25
+tbs.Thickness = 1.8
+addAccentGradient(tbs, 45)
 
 -- ============================================================
---  FULL PANEL — EXACT IY PLACE & SIZE (250 x 220)
+--  MEDIUM CENTER PANEL (320 x 236)
 -- ============================================================
-local PANEL_HIDDEN_POS  = UDim2.new(1, -250, 1, 40)     -- below screen
-local PANEL_VISIBLE_POS = UDim2.new(1, -250, 1, -220)   -- original IY spot
-
-local panel = makeGlass(sg, UDim2.new(0, 250, 0, 220), PANEL_HIDDEN_POS, 12)
+local panel = Instance.new("Frame")
+panel.Name = "MainPanel"
+panel.Parent = sg
+panel.AnchorPoint = Vector2.new(0.5, 0.5)
+panel.Size = UDim2.new(0, 320, 0, 236)
+panel.Position = UDim2.new(0.5, 0, 0.5, 0)
+panel.BackgroundColor3 = THEME.BG_DARK
+panel.BackgroundTransparency = 0.14
+panel.BorderSizePixel = 0
 panel.Visible = false
-panel.Active = false
+panel.Active = true
 panel.ZIndex = 10
+Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 16)
+
+local panelStroke = Instance.new("UIStroke", panel)
+panelStroke.Color = THEME.STROKE
+panelStroke.Transparency = 0.55
+panelStroke.Thickness = 1.4
+addAccentGradient(panelStroke, 35)
+
+local panelScale = Instance.new("UIScale", panel)
+panelScale.Scale = 0.88
+
+-- Top Accent Line
+local panelGlow = Instance.new("Frame")
+panelGlow.Parent = panel
+panelGlow.Size = UDim2.new(0.6, 0, 0, 2)
+panelGlow.AnchorPoint = Vector2.new(0.5, 0)
+panelGlow.Position = UDim2.new(0.5, 0, 0, 0)
+panelGlow.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+panelGlow.BorderSizePixel = 0
+panelGlow.ZIndex = 12
+addAccentGradient(panelGlow, 0)
+
+-- ============================================================
+--  TOP HEADER + CENTER DRAG GRIP + MINIMIZE "X"
+-- ============================================================
+local headerDrag = Instance.new("Frame")
+headerDrag.Name = "HeaderDrag"
+headerDrag.Parent = panel
+headerDrag.Size = UDim2.new(1, 0, 0, 34)
+headerDrag.Position = UDim2.new(0, 0, 0, 0)
+headerDrag.BackgroundTransparency = 1
+headerDrag.Active = true
+headerDrag.ZIndex = 13
+
+-- Center Drag Grip Pill (Touch & drag to move panel!)
+local gripPill = Instance.new("Frame")
+gripPill.Parent = headerDrag
+gripPill.AnchorPoint = Vector2.new(0.5, 0.5)
+gripPill.Size = UDim2.new(0, 44, 0, 4)
+gripPill.Position = UDim2.new(0.5, 0, 0, 8)
+gripPill.BackgroundColor3 = THEME.TEXT_DIM
+gripPill.BackgroundTransparency = 0.35
+gripPill.BorderSizePixel = 0
+gripPill.ZIndex = 14
+Instance.new("UICorner", gripPill).CornerRadius = UDim.new(1, 0)
 
 local panelTitle = Instance.new("TextLabel")
-panelTitle.Parent = panel
-panelTitle.Size = UDim2.new(1, -34, 0, 18)
-panelTitle.Position = UDim2.new(0, 8, 0, 2)
+panelTitle.Parent = headerDrag
+panelTitle.Size = UDim2.new(1, -46, 0, 18)
+panelTitle.Position = UDim2.new(0, 12, 0, 14)
 panelTitle.BackgroundTransparency = 1
-panelTitle.Text = "Elite Script"
-panelTitle.TextColor3 = TEXT_COL
+panelTitle.Text = "ELITE SCRIPT  •  SMART IY"
+panelTitle.TextColor3 = THEME.TEXT
 panelTitle.Font = Enum.Font.GothamBold
 panelTitle.TextSize = 11
 panelTitle.TextXAlignment = Enum.TextXAlignment.Left
-panelTitle.ZIndex = 12
+panelTitle.ZIndex = 14
 
 local closeBtn = Instance.new("TextButton")
-closeBtn.Parent = panel
-closeBtn.Size = UDim2.new(0, 22, 0, 18)
-closeBtn.Position = UDim2.new(1, -24, 0, 2)
-closeBtn.BackgroundTransparency = 1
+closeBtn.Parent = headerDrag
+closeBtn.Size = UDim2.new(0, 26, 0, 22)
+closeBtn.Position = UDim2.new(1, -32, 0, 8)
+closeBtn.BackgroundColor3 = THEME.BTN_BG
+closeBtn.BackgroundTransparency = 0.35
+closeBtn.BorderSizePixel = 0
 closeBtn.Text = "✕"
-closeBtn.TextColor3 = TEXT_COL
+closeBtn.TextColor3 = THEME.TEXT
 closeBtn.Font = Enum.Font.GothamBold
-closeBtn.TextSize = 13
-closeBtn.ZIndex = 16
-closeBtn.Active = true
+closeBtn.TextSize = 12
+closeBtn.ZIndex = 18
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 7)
 
--- Command bar
+-- ============================================================
+--  COMMAND BAR (DEFAULT MOBILE KEYBOARD) + RUN BUTTON
+-- ============================================================
 local cmdBox = Instance.new("TextBox")
 cmdBox.Parent = panel
-cmdBox.Size = UDim2.new(1, -70, 0, 24)
-cmdBox.Position = UDim2.new(0, 8, 0, 22)
-cmdBox.BackgroundColor3 = SUB_BG
-cmdBox.BackgroundTransparency = SUB_BG_T
+cmdBox.Size = UDim2.new(1, -82, 0, 32)
+cmdBox.Position = UDim2.new(0, 12, 0, 40)
+cmdBox.BackgroundColor3 = THEME.BG_SUB
+cmdBox.BackgroundTransparency = 0.15
 cmdBox.BorderSizePixel = 0
-cmdBox.PlaceholderText = "Command Bar..."
-cmdBox.PlaceholderColor3 = Color3.fromRGB(180, 180, 190)
+cmdBox.PlaceholderText = "Type command (ex: hitbox nith 2000)"
+cmdBox.PlaceholderColor3 = THEME.TEXT_DIM
 cmdBox.Text = ""
-cmdBox.TextColor3 = TEXT_COL
+cmdBox.TextColor3 = THEME.TEXT
 cmdBox.Font = Enum.Font.Gotham
-cmdBox.TextSize = 11
+cmdBox.TextSize = 12
+cmdBox.TextXAlignment = Enum.TextXAlignment.Left
 cmdBox.ClearTextOnFocus = false
-cmdBox.TextEditable = false
-cmdBox.Active = false
+cmdBox.TextEditable = true
+cmdBox.Active = true
 cmdBox.ZIndex = 15
-local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 7); cc.Parent = cmdBox
-local cs = Instance.new("UIStroke"); cs.Color = GLASS_STROKE; cs.Transparency = 0.85; cs.Parent = cmdBox
+Instance.new("UICorner", cmdBox).CornerRadius = UDim.new(0, 9)
+local cs = Instance.new("UIStroke", cmdBox)
+cs.Color = THEME.CYAN; cs.Transparency = 0.72; cs.Thickness = 1
+local cp = Instance.new("UIPadding", cmdBox)
+cp.PaddingLeft = UDim.new(0, 10); cp.PaddingRight = UDim.new(0, 8)
 
--- RUN button
 local runBtn = Instance.new("TextButton")
 runBtn.Parent = panel
-runBtn.Size = UDim2.new(0, 54, 0, 24)
-runBtn.Position = UDim2.new(1, -62, 0, 22)
-runBtn.BackgroundColor3 = ACCENT_ON
-runBtn.BackgroundTransparency = 0.2
+runBtn.Size = UDim2.new(0, 58, 0, 32)
+runBtn.Position = UDim2.new(1, -70, 0, 40)
+runBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+runBtn.BackgroundTransparency = 0.05
 runBtn.BorderSizePixel = 0
 runBtn.Text = "RUN"
-runBtn.TextColor3 = TEXT_COL
-runBtn.Font = Enum.Font.GothamBold
-runBtn.TextSize = 11
+runBtn.TextColor3 = THEME.TEXT
+runBtn.Font = Enum.Font.GothamBlack
+runBtn.TextSize = 12
 runBtn.ZIndex = 16
-runBtn.Active = true
-local rbc = Instance.new("UICorner"); rbc.CornerRadius = UDim.new(0, 7); rbc.Parent = runBtn
-local rbs = Instance.new("UIStroke"); rbs.Color = GLASS_STROKE; rbs.Transparency = 0.85; rbs.Parent = runBtn
+Instance.new("UICorner", runBtn).CornerRadius = UDim.new(0, 9)
+addAccentGradient(runBtn, 30)
 
 -- ============================================================
---  IY COMMAND EXECUTOR
+--  QUICK ACTIONS: RE-RUN LAST & STOP LOOPS
+-- ============================================================
+local quickRow = Instance.new("Frame")
+quickRow.Parent = panel
+quickRow.Size = UDim2.new(1, -24, 0, 26)
+quickRow.Position = UDim2.new(0, 12, 0, 78)
+quickRow.BackgroundTransparency = 1
+quickRow.ZIndex = 14
+
+local rerunLastBtn = Instance.new("TextButton")
+rerunLastBtn.Parent = quickRow
+rerunLastBtn.Size = UDim2.new(0.5, -4, 1, 0)
+rerunLastBtn.Position = UDim2.new(0, 0, 0, 0)
+rerunLastBtn.BackgroundColor3 = THEME.BTN_BG
+rerunLastBtn.BackgroundTransparency = 0.2
+rerunLastBtn.BorderSizePixel = 0
+rerunLastBtn.Text = "↻ Re-Run Last"
+rerunLastBtn.TextColor3 = THEME.TEXT
+rerunLastBtn.Font = Enum.Font.GothamSemibold
+rerunLastBtn.TextSize = 11
+rerunLastBtn.ZIndex = 15
+Instance.new("UICorner", rerunLastBtn).CornerRadius = UDim.new(0, 7)
+
+local stopLoopsBtn = Instance.new("TextButton")
+stopLoopsBtn.Parent = quickRow
+stopLoopsBtn.Size = UDim2.new(0.5, -4, 1, 0)
+stopLoopsBtn.Position = UDim2.new(0.5, 4, 0, 0)
+stopLoopsBtn.BackgroundColor3 = THEME.ROSE
+stopLoopsBtn.BackgroundTransparency = 0.55
+stopLoopsBtn.BorderSizePixel = 0
+stopLoopsBtn.Text = "■ Stop Loops (0)"
+stopLoopsBtn.TextColor3 = THEME.TEXT
+stopLoopsBtn.Font = Enum.Font.GothamSemibold
+stopLoopsBtn.TextSize = 11
+stopLoopsBtn.ZIndex = 15
+Instance.new("UICorner", stopLoopsBtn).CornerRadius = UDim.new(0, 7)
+
+-- ============================================================
+--  RECENT COMMANDS + AUTO-RESPAWN LOOP LIST
+-- ============================================================
+local recentLabel = Instance.new("TextLabel")
+recentLabel.Parent = panel
+recentLabel.Size = UDim2.new(1, -24, 0, 14)
+recentLabel.Position = UDim2.new(0, 12, 0, 110)
+recentLabel.BackgroundTransparency = 1
+recentLabel.Text = "RECENT  (Tap = Run  |  🔁 = Auto-Reapply on Respawn)"
+recentLabel.TextColor3 = THEME.TEXT_DIM
+recentLabel.Font = Enum.Font.GothamSemibold
+recentLabel.TextSize = 9
+recentLabel.TextXAlignment = Enum.TextXAlignment.Left
+recentLabel.ZIndex = 14
+
+local recentContainer = Instance.new("Frame")
+recentContainer.Parent = panel
+recentContainer.Size = UDim2.new(1, -24, 0, 102)
+recentContainer.Position = UDim2.new(0, 12, 0, 126)
+recentContainer.BackgroundTransparency = 1
+recentContainer.ZIndex = 14
+
+local recentLayout = Instance.new("UIListLayout", recentContainer)
+recentLayout.FillDirection = Enum.FillDirection.Vertical
+recentLayout.Padding = UDim.new(0, 5)
+recentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+-- ============================================================
+--  IY COMMAND EXECUTOR + AUTO-RESPAWN ENGINE
 -- ============================================================
 local function getOriginalIYCmdbar()
-    local roots = { gethui and gethui() or CoreGui, CoreGui }
+    local roots = { (gethui and gethui()) or CoreGui, CoreGui }
     for _, root in ipairs(roots) do
         if root then
             for _, v in ipairs(root:GetDescendants()) do
@@ -402,186 +493,183 @@ local function runIYCommand(str)
         pcall(function() orig:ReleaseFocus(true) end)
         task.wait(0.05)
         if orig.Text == str then orig.Text = "" end
-    else
-        warn("[Elite Script] execCmd not found.")
     end
 end
 
--- ============================================================
---  COMPACT KEYBOARD
--- ============================================================
-local keyboardFrame = Instance.new("Frame")
-keyboardFrame.Parent = panel
-keyboardFrame.Position = UDim2.new(0, 6, 0, 50)
-keyboardFrame.Size = UDim2.new(1, -12, 0, 164)
-keyboardFrame.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
-keyboardFrame.BackgroundTransparency = 0.25
-keyboardFrame.BorderSizePixel = 0
-keyboardFrame.ZIndex = 14
-local kfc = Instance.new("UICorner"); kfc.CornerRadius = UDim.new(0, 10); kfc.Parent = keyboardFrame
-local kfs = Instance.new("UIStroke"); kfs.Color = GLASS_STROKE; kfs.Transparency = 0.88; kfs.Parent = keyboardFrame
+local recentHistory = {}
+local activeLoops   = {}
 
-local currentText = ""
-local caps = false
-local numsMode = false
-
-local function createRow(y, height)
-    local r = Instance.new("Frame")
-    r.Parent = keyboardFrame
-    r.Position = UDim2.new(0, 4, 0, y)
-    r.Size = UDim2.new(1, -8, 0, height)
-    r.BackgroundTransparency = 1
-    r.ZIndex = 15
-    local l = Instance.new("UIListLayout")
-    l.Parent = r
-    l.FillDirection = Enum.FillDirection.Horizontal
-    l.HorizontalAlignment = Enum.HorizontalAlignment.Center
-    l.VerticalAlignment = Enum.VerticalAlignment.Center
-    l.Padding = UDim.new(0, 3)
-    l.SortOrder = Enum.SortOrder.LayoutOrder
-    return r
-end
-
-local row1 = createRow(6, 42)
-local row2 = createRow(52, 42)
-local row3 = createRow(98, 42)
-local row4 = createRow(142, 40)
-
-local function keyW(nKeys, padding)
-    local avail = 226 - (nKeys - 1) * padding
-    return math.floor(avail / nKeys)
-end
-
-local function addCharKey(row, char, isUpper, width)
-    local b = makeKey(row, isUpper and char:upper() or char, KEY_BG, 12, function()
-        currentText = currentText .. (isUpper and char:upper() or char)
-        cmdBox.Text = currentText
-    end)
-    b.Size = UDim2.new(0, width, 0, 38)
-    return b
-end
-
-local function rebuildKeyboard()
-    for _, r in ipairs({row1, row2, row3, row4}) do
-        for _, ch in ipairs(r:GetChildren()) do
-            if ch:IsA("TextButton") then ch:Destroy() end
+local function findTargetPlayerFromCmd(cmdStr)
+    local words = {}
+    for w in cmdStr:gmatch("%S+") do
+        table.insert(words, w:lower())
+    end
+    for i = 2, #words do
+        local query = words[i]
+        if #query >= 2 then
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr.Name:lower():sub(1, #query) == query or plr.DisplayName:lower():sub(1, #query) == query then
+                    return plr
+                end
+            end
         end
     end
+    return nil
+end
 
-    if numsMode then
-        local r1 = {"1","2","3","4","5","6","7","8","9","0"}
-        local r2 = {"-","/",":",";","(",")","$","&","@","\""}
-        local r3 = {"+","=","%","*","?","!","#","_"}
-        local w1 = keyW(#r1, 3)
-        local w2 = keyW(#r2, 3)
-        local w3 = keyW(#r3 + 2, 3)
-        for _, c in ipairs(r1) do addCharKey(row1, c, false, w1) end
-        for _, c in ipairs(r2) do addCharKey(row2, c, false, w2) end
+local function countActiveLoops()
+    local c = 0
+    for _ in pairs(activeLoops) do c = c + 1 end
+    return c
+end
 
-        local abcBtn = makeKey(row3, "ABC", KEY_SPECIAL, 10, function()
-            numsMode = false; rebuildKeyboard()
+local function updateStopBtn()
+    local n = countActiveLoops()
+    stopLoopsBtn.Text = "■ Stop Loops (" .. n .. ")"
+    stopLoopsBtn.BackgroundTransparency = (n > 0) and 0.15 or 0.55
+end
+
+local function stopLoop(cmdStr)
+    local data = activeLoops[cmdStr]
+    if data then
+        data.active = false
+        for _, conn in ipairs(data.connections) do
+            pcall(function() conn:Disconnect() end)
+        end
+        activeLoops[cmdStr] = nil
+    end
+    updateStopBtn()
+end
+
+local function startLoop(cmdStr)
+    if activeLoops[cmdStr] then return end
+    local data = { active = true, connections = {} }
+    activeLoops[cmdStr] = data
+
+    runIYCommand(cmdStr)
+
+    local targetPlr = findTargetPlayerFromCmd(cmdStr)
+    if targetPlr then
+        local conn = targetPlr.CharacterAdded:Connect(function()
+            if not data.active then return end
+            task.wait(0.8)
+            if data.active then runIYCommand(cmdStr) end
         end)
-        abcBtn.Size = UDim2.new(0, 30, 0, 38)
-        abcBtn.LayoutOrder = 0
-        for i, c in ipairs(r3) do addCharKey(row3, c, false, w3) end
-
-        local spaceBtn = makeKey(row4, "space", KEY_BG, 11, function()
-            currentText = currentText .. " "
-            cmdBox.Text = currentText
-        end)
-        spaceBtn.Size = UDim2.new(0, 150, 0, 36)
-
-        local enterBtn = makeKey(row4, "ENTER", ACCENT_ON, 11, function()
-            if currentText ~= "" then
-                runIYCommand(currentText)
-                currentText = ""; cmdBox.Text = ""
-            end
-        end)
-        enterBtn.Size = UDim2.new(0, 70, 0, 36)
+        table.insert(data.connections, conn)
     else
-        local r1 = {"q","w","e","r","t","y","u","i","o","p"}
-        local r2 = {"a","s","d","f","g","h","j","k","l"}
-        local r3 = {"z","x","c","v","b","n","m"}
+        local function hookPlr(plr)
+            local conn = plr.CharacterAdded:Connect(function()
+                if not data.active then return end
+                task.wait(0.8)
+                if data.active then runIYCommand(cmdStr) end
+            end)
+            table.insert(data.connections, conn)
+        end
+        for _, p in ipairs(Players:GetPlayers()) do hookPlr(p) end
+        table.insert(data.connections, Players.PlayerAdded:Connect(hookPlr))
+    end
 
-        local w1 = keyW(#r1, 3)
-        local w2 = keyW(#r2, 3)
-        local w3 = keyW(#r3 + 2, 3)
+    updateStopBtn()
+end
 
-        for _, c in ipairs(r1) do addCharKey(row1, c, caps, w1) end
-        for _, c in ipairs(r2) do addCharKey(row2, c, caps, w2) end
+local function renderRecentList()
+    for _, ch in ipairs(recentContainer:GetChildren()) do
+        if ch:IsA("Frame") then ch:Destroy() end
+    end
 
-        local shiftBtn = makeKey(row3, "⇧", KEY_SPECIAL, 13, function()
-            caps = not caps; rebuildKeyboard()
+    for idx, cmdStr in ipairs(recentHistory) do
+        local row = Instance.new("Frame")
+        row.Parent = recentContainer
+        row.Size = UDim2.new(1, 0, 0, 22)
+        row.BackgroundTransparency = 1
+        row.LayoutOrder = idx
+        row.ZIndex = 15
+
+        local cmdBtn = Instance.new("TextButton")
+        cmdBtn.Parent = row
+        cmdBtn.Size = UDim2.new(1, -32, 1, 0)
+        cmdBtn.BackgroundColor3 = THEME.BG_SUB
+        cmdBtn.BackgroundTransparency = 0.2
+        cmdBtn.BorderSizePixel = 0
+        cmdBtn.Text = "  " .. cmdStr
+        cmdBtn.TextColor3 = THEME.TEXT
+        cmdBtn.Font = Enum.Font.Gotham
+        cmdBtn.TextSize = 11
+        cmdBtn.TextXAlignment = Enum.TextXAlignment.Left
+        cmdBtn.TextTruncate = Enum.TextTruncate.AtEnd
+        cmdBtn.ZIndex = 16
+        Instance.new("UICorner", cmdBtn).CornerRadius = UDim.new(0, 6)
+
+        cmdBtn.Activated:Connect(function()
+            runIYCommand(cmdStr)
         end)
-        shiftBtn.Size = UDim2.new(0, 30, 0, 38)
-        shiftBtn.LayoutOrder = -1
 
-        for _, c in ipairs(r3) do addCharKey(row3, c, caps, w3) end
+        local isLooping = (activeLoops[cmdStr] ~= nil)
+        local loopBtn = Instance.new("TextButton")
+        loopBtn.Parent = row
+        loopBtn.Size = UDim2.new(0, 26, 1, 0)
+        loopBtn.Position = UDim2.new(1, -26, 0, 0)
+        loopBtn.BackgroundColor3 = isLooping and THEME.CYAN or THEME.BTN_BG
+        loopBtn.BackgroundTransparency = isLooping and 0.1 or 0.2
+        loopBtn.BorderSizePixel = 0
+        loopBtn.Text = "🔁"
+        loopBtn.TextColor3 = THEME.TEXT
+        loopBtn.Font = Enum.Font.GothamBold
+        loopBtn.TextSize = 12
+        loopBtn.ZIndex = 16
+        Instance.new("UICorner", loopBtn).CornerRadius = UDim.new(0, 6)
 
-        local bsBtn = makeKey(row3, "⌫", KEY_SPECIAL, 13, function()
-            currentText = currentText:sub(1, -2)
-            cmdBox.Text = currentText
-        end)
-        bsBtn.Size = UDim2.new(0, 30, 0, 38)
-        bsBtn.LayoutOrder = 99
-
-        local numBtn = makeKey(row4, "?123", KEY_SPECIAL, 11, function()
-            numsMode = true; rebuildKeyboard()
-        end)
-        numBtn.Size = UDim2.new(0, 38, 0, 36)
-
-        local commaBtn = makeKey(row4, ",", KEY_BG, 13, function()
-            currentText = currentText .. ","
-            cmdBox.Text = currentText
-        end)
-        commaBtn.Size = UDim2.new(0, 26, 0, 36)
-
-        local spaceBtn = makeKey(row4, "space", KEY_BG, 11, function()
-            currentText = currentText .. " "
-            cmdBox.Text = currentText
-        end)
-        spaceBtn.Size = UDim2.new(0, 92, 0, 36)
-
-        local dotBtn = makeKey(row4, ".", KEY_BG, 13, function()
-            currentText = currentText .. "."
-            cmdBox.Text = currentText
-        end)
-        dotBtn.Size = UDim2.new(0, 26, 0, 36)
-
-        local enterBtn = makeKey(row4, "ENTER", ACCENT_ON, 11, function()
-            if currentText ~= "" then
-                runIYCommand(currentText)
-                currentText = ""; cmdBox.Text = ""
+        loopBtn.Activated:Connect(function()
+            if activeLoops[cmdStr] then
+                stopLoop(cmdStr)
+            else
+                startLoop(cmdStr)
             end
+            renderRecentList()
         end)
-        enterBtn.Size = UDim2.new(0, 48, 0, 36)
     end
 end
 
-rebuildKeyboard()
-
--- RUN button
-local function runNow()
-    if currentText ~= "" then
-        runIYCommand(currentText)
-        currentText = ""
-        cmdBox.Text = ""
+local function addToHistory(cmdStr)
+    for i, v in ipairs(recentHistory) do
+        if v == cmdStr then
+            table.remove(recentHistory, i)
+            break
+        end
     end
+    table.insert(recentHistory, 1, cmdStr)
+    if #recentHistory > 4 then
+        table.remove(recentHistory, 5)
+    end
+    renderRecentList()
 end
-runBtn.Activated:Connect(runNow)
-runBtn.InputEnded:Connect(function(i)
-    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-        runNow()
-    end
+
+local function submitCommand()
+    local str = tostring(cmdBox.Text):gsub("^%s+", ""):gsub("%s+$", "")
+    if str == "" then return end
+    runIYCommand(str)
+    addToHistory(str)
+    cmdBox.Text = ""
+end
+
+runBtn.Activated:Connect(submitCommand)
+cmdBox.FocusLost:Connect(function(enterPressed)
+    if enterPressed then submitCommand() end
+end)
+
+rerunLastBtn.Activated:Connect(function()
+    if recentHistory[1] then runIYCommand(recentHistory[1]) end
+end)
+
+stopLoopsBtn.Activated:Connect(function()
+    for cmdStr in pairs(activeLoops) do stopLoop(cmdStr) end
+    renderRecentList()
 end)
 
 -- ============================================================
---  OPEN / MINIMIZE WITH SMOOTH SLIDE ANIMATION
+--  SMOOTH OPEN / MINIMIZE ANIMATION (SCALE + POP)
 -- ============================================================
-local TWEEN_INFO = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-
-local isOpen = false
-local isAnimating = false
+local isOpen, isAnimating = false, false
 
 local function openPanel()
     if isOpen or isAnimating then return end
@@ -589,16 +677,14 @@ local function openPanel()
     isOpen = true
 
     panel.Visible = true
-    panel.Position = PANEL_HIDDEN_POS
-    cmdBox.Text = currentText
-
-    local t = TweenService:Create(panel, TWEEN_INFO, { Position = PANEL_VISIBLE_POS })
-    t:Play()
-    t.Completed:Connect(function()
-        isAnimating = false
-    end)
-
+    panelScale.Scale = 0.85
     touchBar.Visible = false
+
+    local t = TweenService:Create(panelScale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        Scale = 1
+    })
+    t:Play()
+    t.Completed:Connect(function() isAnimating = false end)
 end
 
 local function minimizePanel()
@@ -606,7 +692,9 @@ local function minimizePanel()
     isAnimating = true
     isOpen = false
 
-    local t = TweenService:Create(panel, TWEEN_INFO, { Position = PANEL_HIDDEN_POS })
+    local t = TweenService:Create(panelScale, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
+        Scale = 0.82
+    })
     t:Play()
     t.Completed:Connect(function()
         panel.Visible = false
@@ -615,127 +703,104 @@ local function minimizePanel()
     end)
 end
 
--- Close via X
-local function bindClose(b)
-    local last = 0
-    local function fire()
-        local now = tick()
-        if now - last < 0.2 then return end
-        last = now
-        minimizePanel()
-    end
-    b.Activated:Connect(fire)
-    b.InputEnded:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-            fire()
-        end
-    end)
-end
-bindClose(closeBtn)
+closeBtn.Activated:Connect(minimizePanel)
 
 -- ============================================================
---  DOUBLE-TAP ANYWHERE ON SCREEN -> MINIMIZE
+--  SMOOTH GLOBAL DRAG FOR PANEL (TOP GRIP HEADER)
 -- ============================================================
-local lastTapTime = 0
-local lastTapPos = Vector2.new(0, 0)
-local DOUBLE_TAP_WINDOW = 0.35
-local DOUBLE_TAP_DIST = 60
+local pDragging = false
+local pDragInput, pStartTouch, pStartPos
 
-UserInputService.InputBegan:Connect(function(input, processed)
-    if processed then return end
+headerDrag.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-        if not isOpen then return end
-        local now = tick()
-        local pos = Vector2.new(input.Position.X, input.Position.Y)
+        pDragging = true
+        pDragInput = input
+        pStartTouch = input.Position
+        local abs = panel.AbsolutePosition
+        local sz = panel.AbsoluteSize
+        pStartPos = Vector2.new(abs.X + sz.X * 0.5, abs.Y + sz.Y * 0.5)
+        gripPill.BackgroundColor3 = THEME.CYAN
+        gripPill.BackgroundTransparency = 0
+    end
+end)
 
-        -- check if tap is on F button (ignore)
-        local fAbs = touchBar.AbsolutePosition
-        local fSize = touchBar.AbsoluteSize
-        if touchBar.Visible and pos.X >= fAbs.X and pos.X <= fAbs.X + fSize.X
-            and pos.Y >= fAbs.Y and pos.Y <= fAbs.Y + fSize.Y then
-            return
-        end
+UserInputService.InputChanged:Connect(function(input)
+    if pDragging and (input == pDragInput or input.UserInputType == Enum.UserInputType.MouseMovement) then
+        local delta = input.Position - pStartTouch
+        local vp = workspace.CurrentCamera.ViewportSize
+        local halfW = panel.AbsoluteSize.X * 0.5
+        local halfH = panel.AbsoluteSize.Y * 0.5
+        local newX = math.clamp(pStartPos.X + delta.X, halfW + 6, math.max(halfW + 6, vp.X - halfW - 6))
+        local newY = math.clamp(pStartPos.Y + delta.Y, halfH + 6, math.max(halfH + 6, vp.Y - halfH - 6))
+        panel.Position = UDim2.new(0, newX, 0, newY)
+    end
+end)
 
-        -- double tap detection
-        if now - lastTapTime <= DOUBLE_TAP_WINDOW then
-            local d = (pos - lastTapPos).Magnitude
-            if d <= DOUBLE_TAP_DIST then
-                lastTapTime = 0
-                minimizePanel()
-                return
-            end
-        end
-        lastTapTime = now
-        lastTapPos = pos
+UserInputService.InputEnded:Connect(function(input)
+    if pDragging and (input == pDragInput or input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+        pDragging = false
+        pDragInput = nil
+        gripPill.BackgroundColor3 = THEME.TEXT_DIM
+        gripPill.BackgroundTransparency = 0.35
     end
 end)
 
 -- ============================================================
---  "F" BUTTON: SMOOTH DRAG + TAP TO OPEN
+--  FIXED SMOOTH GLOBAL DRAG + TAP FOR FLOATING "F" BUTTON
 -- ============================================================
-local cDragging, cMoved = false, false
-local cStartPos, cStartTouch = nil, nil
-local lastCOpen = 0
-local DRAG_THRESHOLD = 6
+local fDragging, fMoved = false, false
+local fDragInput, fStartTouch, fStartPos
+local lastFOpen = 0
+local DRAG_THRESHOLD = 8
 
 local function tryOpenFromF()
     local now = tick()
-    if now - lastCOpen < 0.35 then return end
-    lastCOpen = now
+    if now - lastFOpen < 0.35 then return end
+    lastFOpen = now
     openPanel()
 end
 
 touchBar.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-        cDragging = true
-        cMoved = false
-        cStartTouch = input.Position
+        fDragging = true
+        fMoved = false
+        fDragInput = input
+        fStartTouch = input.Position
         local abs = touchBar.AbsolutePosition
-        cStartPos = Vector2.new(abs.X, abs.Y)
+        fStartPos = Vector2.new(abs.X, abs.Y)
     end
 end)
 
-touchBar.InputChanged:Connect(function(input)
-    if not cDragging then return end
-    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
-        local delta = Vector2.new(input.Position.X - cStartTouch.X, input.Position.Y - cStartTouch.Y)
-        if not cMoved and (math.abs(delta.X) > DRAG_THRESHOLD or math.abs(delta.Y) > DRAG_THRESHOLD) then
-            cMoved = true
+UserInputService.InputChanged:Connect(function(input)
+    if fDragging and (input == fDragInput or input.UserInputType == Enum.UserInputType.MouseMovement) then
+        local delta = input.Position - fStartTouch
+        if not fMoved and (math.abs(delta.X) > DRAG_THRESHOLD or math.abs(delta.Y) > DRAG_THRESHOLD) then
+            fMoved = true
         end
-        if cMoved then
-            local viewport = workspace.CurrentCamera.ViewportSize
-            local target = Vector2.new(
-                math.clamp(cStartPos.X + delta.X, 0, math.max(0, viewport.X - 46)),
-                math.clamp(cStartPos.Y + delta.Y, 0, math.max(0, viewport.Y - 46))
-            )
-            touchBar.Position = UDim2.new(0, target.X, 0, target.Y)
-            touchBar.AnchorPoint = Vector2.new(0, 0)
+        if fMoved then
+            local vp = workspace.CurrentCamera.ViewportSize
+            local newX = math.clamp(fStartPos.X + delta.X, 4, math.max(4, vp.X - 52))
+            local newY = math.clamp(fStartPos.Y + delta.Y, 4, math.max(4, vp.Y - 52))
+            touchBar.Position = UDim2.new(0, newX, 0, newY)
         end
     end
 end)
 
-touchBar.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-        if cDragging and not cMoved then
+UserInputService.InputEnded:Connect(function(input)
+    if fDragging and (input == fDragInput or input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+        if not fMoved then
             tryOpenFromF()
         end
-        cDragging = false
+        fDragging = false
+        fDragInput = nil
     end
 end)
 
-touchBar.MouseButton1Click:Connect(function()
-    if not cMoved then
-        tryOpenFromF()
-    end
-end)
-
--- ============================================================
---  AUTO OPEN FIRST TIME
--- ============================================================
+-- Auto open first time
 touchBar.Visible = true
 task.spawn(function()
-    task.wait(3.2)
+    task.wait(0.35)
     openPanel()
 end)
 
-if notify then notify("Elite Script", "Ready! Tap F to open keyboard.") end
+if notify then notify("Elite Script", "Ready! Drag top grip or F button.") end
