@@ -1,5 +1,5 @@
 --[[
-    INFINITE YIELD — GLASS MOBILE KEYBOARD EDITION (Single Script)
+    ELITE SCRIPT — GLASS MOBILE KEYBOARD EDITION (Single Script)
     loadstring(game:HttpGet("https://raw.githubusercontent.com/nithish-dev0364/iy-glass/main/main.lua"))()
 ]]
 
@@ -22,7 +22,7 @@ if not IY_LOADED then
         loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
     end)
     if not ok then
-        warn("[IY Glass] Failed to load base IY: " .. tostring(err))
+        warn("[Elite Script] Failed to load base IY: " .. tostring(err))
     end
     task.wait(1.5)
 end
@@ -33,6 +33,7 @@ end
 local Players          = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local TweenService     = game:GetService("TweenService")
+local RunService       = game:GetService("RunService")
 local CoreGui          = game:GetService("CoreGui")
 
 local LP = Players.LocalPlayer
@@ -48,6 +49,8 @@ local KEY_BG         = Color3.fromRGB(58, 58, 68)
 local KEY_BG_T       = 0.12
 local KEY_SPECIAL    = Color3.fromRGB(88, 88, 102)
 local ACCENT_ON      = Color3.fromRGB(46, 204, 113)
+local ELITE_CYAN     = Color3.fromRGB(0, 220, 255)
+local ELITE_PURPLE   = Color3.fromRGB(160, 90, 255)
 
 local function makeGlass(parent, size, pos, radius)
     local f = Instance.new("Frame")
@@ -118,6 +121,137 @@ pcall(function()
     if gethui then sg.Parent = gethui() else sg.Parent = CoreGui end
 end)
 
+-- ============================================================
+--  3-SECOND OPENING ANIMATION ("Elite Script")
+-- ============================================================
+local introGui = Instance.new("ScreenGui")
+introGui.Name = "EliteIntro"
+introGui.ResetOnSpawn = false
+introGui.DisplayOrder = 2147483647
+introGui.IgnoreGuiInset = true
+pcall(function()
+    if gethui then introGui.Parent = gethui() else introGui.Parent = CoreGui end
+end)
+
+local introDim = Instance.new("Frame")
+introDim.Parent = introGui
+introDim.Size = UDim2.fromScale(1, 1)
+introDim.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+introDim.BackgroundTransparency = 1
+introDim.BorderSizePixel = 0
+introDim.ZIndex = 1
+
+local introGlow = Instance.new("Frame")
+introGlow.Parent = introGui
+introGlow.AnchorPoint = Vector2.new(0.5, 0.5)
+introGlow.Position = UDim2.fromScale(0.5, 0.5)
+introGlow.Size = UDim2.new(0, 0, 0, 0)
+introGlow.BackgroundColor3 = ELITE_CYAN
+introGlow.BackgroundTransparency = 0.85
+introGlow.BorderSizePixel = 0
+introGlow.ZIndex = 2
+local igCorner = Instance.new("UICorner"); igCorner.CornerRadius = UDim.new(1, 0); igCorner.Parent = introGlow
+
+local introCard = Instance.new("Frame")
+introCard.Parent = introGui
+introCard.AnchorPoint = Vector2.new(0.5, 0.5)
+introCard.Position = UDim2.fromScale(0.5, 0.5)
+introCard.Size = UDim2.new(0, 320, 0, 140)
+introCard.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+introCard.BackgroundTransparency = 1
+introCard.BorderSizePixel = 0
+introCard.ZIndex = 3
+local icCorner = Instance.new("UICorner"); icCorner.CornerRadius = UDim.new(0, 22); icCorner.Parent = introCard
+local icStroke = Instance.new("UIStroke"); icStroke.Color = ELITE_CYAN; icStroke.Transparency = 1; icStroke.Thickness = 2; icStroke.Parent = introCard
+
+local introTitle = Instance.new("TextLabel")
+introTitle.Parent = introCard
+introTitle.Size = UDim2.new(1, -40, 0, 64)
+introTitle.Position = UDim2.new(0, 20, 0, 24)
+introTitle.BackgroundTransparency = 1
+introTitle.Text = "Elite Script"
+introTitle.TextColor3 = Color3.fromRGB(245, 245, 250)
+introTitle.TextTransparency = 1
+introTitle.Font = Enum.Font.GothamBlack
+introTitle.TextSize = 34
+introTitle.ZIndex = 4
+
+local introSub = Instance.new("TextLabel")
+introSub.Parent = introCard
+introSub.Size = UDim2.new(1, -40, 0, 24)
+introSub.Position = UDim2.new(0, 20, 0, 88)
+introSub.BackgroundTransparency = 1
+introSub.Text = "Infinite Yield • Mobile Edition"
+introSub.TextColor3 = ELITE_CYAN
+introSub.TextTransparency = 1
+introSub.Font = Enum.Font.GothamMedium
+introSub.TextSize = 13
+introSub.ZIndex = 4
+
+local introLine = Instance.new("Frame")
+introLine.Parent = introCard
+introLine.Size = UDim2.new(0, 0, 0, 2)
+introLine.Position = UDim2.new(0.5, 0, 0, 78)
+introLine.AnchorPoint = Vector2.new(0.5, 0)
+introLine.BackgroundColor3 = ELITE_CYAN
+introLine.BackgroundTransparency = 1
+introLine.BorderSizePixel = 0
+introLine.ZIndex = 4
+
+task.spawn(function()
+    task.wait(0.3)
+
+    -- Fade in backdrop dim
+    TweenService:Create(introDim, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { BackgroundTransparency = 0.45 }):Play()
+
+    -- Glow circle grow
+    TweenService:Create(introGlow, TweenInfo.new(0.8, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+        Size = UDim2.new(0, 480, 0, 480),
+        BackgroundTransparency = 0.92
+    }):Play()
+
+    -- Card pop-in
+    introCard.Size = UDim2.new(0, 0, 0, 0)
+    TweenService:Create(introCard, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        Size = UDim2.new(0, 320, 0, 140),
+        BackgroundTransparency = 0.15
+    }):Play()
+    TweenService:Create(icStroke, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { Transparency = 0.3 }):Play()
+
+    task.wait(0.35)
+
+    -- Title fade in
+    TweenService:Create(introTitle, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { TextTransparency = 0 }):Play()
+
+    task.wait(0.25)
+    -- Sub fade in
+    TweenService:Create(introSub, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { TextTransparency = 0 }):Play()
+
+    -- Line grow
+    TweenService:Create(introLine, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Size = UDim2.new(0.7, 0, 0, 2),
+        BackgroundTransparency = 0
+    }):Play()
+
+    -- Hold total ~3s from start
+    task.wait(1.4)
+
+    -- Fade out everything
+    TweenService:Create(introCard, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {
+        BackgroundTransparency = 1,
+        Position = UDim2.fromScale(0.5, 0.42)
+    }):Play()
+    TweenService:Create(icStroke, TweenInfo.new(0.5), { Transparency = 1 }):Play()
+    TweenService:Create(introTitle, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
+    TweenService:Create(introSub, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
+    TweenService:Create(introLine, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+    TweenService:Create(introGlow, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+    TweenService:Create(introDim, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+
+    task.wait(0.55)
+    introGui:Destroy()
+end)
+
 -- Hide duplicate original IY UI
 task.spawn(function()
     task.wait(1.5)
@@ -163,12 +297,10 @@ tbs.Thickness = 1.5
 tbs.Parent = touchBar
 
 -- ============================================================
---  FULL GLASS PANEL — EXACT IY PLACE & SIZE (250 x 220)
+--  FULL PANEL — EXACT IY PLACE & SIZE (250 x 220)
 -- ============================================================
-local PANEL_CLOSED_Y = UDim2.new(1, -250, 1, -220)
-local PANEL_OPEN_Y   = UDim2.new(1, -250, 1, -220)
-local PANEL_HIDDEN_POS = UDim2.new(1, -250, 1, 40)   -- below screen
-local PANEL_VISIBLE_POS = UDim2.new(1, -250, 1, -220) -- original IY spot
+local PANEL_HIDDEN_POS  = UDim2.new(1, -250, 1, 40)     -- below screen
+local PANEL_VISIBLE_POS = UDim2.new(1, -250, 1, -220)   -- original IY spot
 
 local panel = makeGlass(sg, UDim2.new(0, 250, 0, 220), PANEL_HIDDEN_POS, 12)
 panel.Visible = false
@@ -180,7 +312,7 @@ panelTitle.Parent = panel
 panelTitle.Size = UDim2.new(1, -34, 0, 18)
 panelTitle.Position = UDim2.new(0, 8, 0, 2)
 panelTitle.BackgroundTransparency = 1
-panelTitle.Text = "Infinite Yield • Glass"
+panelTitle.Text = "Elite Script"
 panelTitle.TextColor3 = TEXT_COL
 panelTitle.Font = Enum.Font.GothamBold
 panelTitle.TextSize = 11
@@ -199,7 +331,7 @@ closeBtn.TextSize = 13
 closeBtn.ZIndex = 16
 closeBtn.Active = true
 
--- Command bar (read-only display)
+-- Command bar
 local cmdBox = Instance.new("TextBox")
 cmdBox.Parent = panel
 cmdBox.Size = UDim2.new(1, -70, 0, 24)
@@ -271,7 +403,7 @@ local function runIYCommand(str)
         task.wait(0.05)
         if orig.Text == str then orig.Text = "" end
     else
-        warn("[IY Glass] execCmd not found.")
+        warn("[Elite Script] execCmd not found.")
     end
 end
 
@@ -483,7 +615,7 @@ local function minimizePanel()
     end)
 end
 
--- Minimize ONLY via close button (not backdrop)
+-- Close via X
 local function bindClose(b)
     local last = 0
     local function fire()
@@ -499,8 +631,44 @@ local function bindClose(b)
         end
     end)
 end
-
 bindClose(closeBtn)
+
+-- ============================================================
+--  DOUBLE-TAP ANYWHERE ON SCREEN -> MINIMIZE
+-- ============================================================
+local lastTapTime = 0
+local lastTapPos = Vector2.new(0, 0)
+local DOUBLE_TAP_WINDOW = 0.35
+local DOUBLE_TAP_DIST = 60
+
+UserInputService.InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        if not isOpen then return end
+        local now = tick()
+        local pos = Vector2.new(input.Position.X, input.Position.Y)
+
+        -- check if tap is on F button (ignore)
+        local fAbs = touchBar.AbsolutePosition
+        local fSize = touchBar.AbsoluteSize
+        if touchBar.Visible and pos.X >= fAbs.X and pos.X <= fAbs.X + fSize.X
+            and pos.Y >= fAbs.Y and pos.Y <= fAbs.Y + fSize.Y then
+            return
+        end
+
+        -- double tap detection
+        if now - lastTapTime <= DOUBLE_TAP_WINDOW then
+            local d = (pos - lastTapPos).Magnitude
+            if d <= DOUBLE_TAP_DIST then
+                lastTapTime = 0
+                minimizePanel()
+                return
+            end
+        end
+        lastTapTime = now
+        lastTapPos = pos
+    end
+end)
 
 -- ============================================================
 --  "F" BUTTON: SMOOTH DRAG + TAP TO OPEN
@@ -508,7 +676,7 @@ bindClose(closeBtn)
 local cDragging, cMoved = false, false
 local cStartPos, cStartTouch = nil, nil
 local lastCOpen = 0
-local DRAG_THRESHOLD = 6  -- pixels moved = drag (not tap)
+local DRAG_THRESHOLD = 6
 
 local function tryOpenFromF()
     local now = tick()
@@ -555,7 +723,6 @@ touchBar.InputEnded:Connect(function(input)
     end
 end)
 
--- Mouse fallback only (not double-firing on touch)
 touchBar.MouseButton1Click:Connect(function()
     if not cMoved then
         tryOpenFromF()
@@ -567,8 +734,8 @@ end)
 -- ============================================================
 touchBar.Visible = true
 task.spawn(function()
-    task.wait(0.6)
+    task.wait(3.2)
     openPanel()
 end)
 
-if notify then notify("IY Glass", "Ready! Tap F to open keyboard.") end
+if notify then notify("Elite Script", "Ready! Tap F to open keyboard.") end
