@@ -4,7 +4,7 @@
 ]]
 
 -- ============================================================
---  CLEANUP OLD OVERLAY (if re-executing)
+--  CLEANUP OLD OVERLAY
 -- ============================================================
 pcall(function()
     local parent = gethui and gethui() or game:GetService("CoreGui")
@@ -39,7 +39,7 @@ local CoreGui          = game:GetService("CoreGui")
 
 local LP = Players.LocalPlayer
 
--- ---------- Glass & Toggle Colors ----------
+-- ---------- Colors ----------
 local GLASS_BG       = Color3.fromRGB(22, 22, 28)
 local GLASS_BG_T     = 0.22
 local GLASS_STROKE   = Color3.fromRGB(255, 255, 255)
@@ -48,9 +48,8 @@ local TEXT_COL       = Color3.fromRGB(245, 245, 250)
 local SUB_BG         = Color3.fromRGB(40, 40, 48)
 local SUB_BG_T       = 0.35
 
--- ON = transparent GREEN, OFF = transparent RED
-local TOGGLE_ON_BG   = Color3.fromRGB(46, 204, 113)
-local TOGGLE_OFF_BG  = Color3.fromRGB(231, 76, 60)
+local TOGGLE_ON_BG   = Color3.fromRGB(46, 204, 113)   -- Green ON
+local TOGGLE_OFF_BG  = Color3.fromRGB(231, 76, 60)    -- Red OFF
 local TOGGLE_TRANS   = 0.35
 local ACTION_BG      = Color3.fromRGB(52, 152, 219)
 local ACTION_TRANS   = 0.40
@@ -130,7 +129,7 @@ pcall(function()
     if gethui then sg.Parent = gethui() else sg.Parent = CoreGui end
 end)
 
--- Hide original IY bottom bar & floating "IY" button so no duplicate UI
+-- Hide duplicate original IY UI
 task.spawn(function()
     task.wait(1.5)
     for _, v in ipairs(CoreGui:GetDescendants()) do
@@ -138,7 +137,7 @@ task.spawn(function()
             if v.Parent then v.Parent.Visible = false end
         end
         if (v:IsA("TextButton") or v:IsA("TextLabel")) and v.Text == "IY" then
-            if v.Parent and v.Parent.Name ~= "B_Floating" then
+            if v.Parent and v.Parent.Name ~= "C_Floating" then
                 v.Parent.Visible = false
             end
         end
@@ -146,26 +145,48 @@ task.spawn(function()
 end)
 
 -- ============================================================
---  FLOATING "B" BUTTON
+--  FULL-SCREEN BACKDROP (Tap anywhere outside panel -> minimize)
 -- ============================================================
-local touchBar = makeGlass(sg, UDim2.new(0, 60, 0, 60), UDim2.new(1, -74, 0.5, -30), 30)
-touchBar.Name = "B_Floating"
-touchBar.Active = false
+local backdrop = Instance.new("TextButton")
+backdrop.Name = "GlassBackdrop"
+backdrop.Parent = sg
+backdrop.Size = UDim2.fromScale(1, 1)
+backdrop.Position = UDim2.fromScale(0, 0)
+backdrop.BackgroundTransparency = 1
+backdrop.Text = ""
+backdrop.AutoButtonColor = false
+backdrop.Active = true
+backdrop.ZIndex = 8
+backdrop.Visible = false
+
+-- ============================================================
+--  FLOATING "C" BUTTON — Direct TextButton (Touch + Drag 100%)
+-- ============================================================
+local touchBar = Instance.new("TextButton")
+touchBar.Name = "C_Floating"
+touchBar.Parent = sg
+touchBar.Size = UDim2.new(0, 60, 0, 60)
+touchBar.Position = UDim2.new(1, -74, 0.5, -30)
+touchBar.BackgroundColor3 = GLASS_BG
+touchBar.BackgroundTransparency = GLASS_BG_T
+touchBar.BorderSizePixel = 0
+touchBar.Text = "C"
+touchBar.TextColor3 = TEXT_COL
+touchBar.Font = Enum.Font.GothamBold
+touchBar.TextSize = 26
+touchBar.AutoButtonColor = false
+touchBar.Active = true
 touchBar.ZIndex = 50
 
-local tbc = touchBar:FindFirstChildOfClass("UICorner")
-if tbc then tbc.CornerRadius = UDim.new(1, 0) end
+local tbc = Instance.new("UICorner")
+tbc.CornerRadius = UDim.new(1, 0)
+tbc.Parent = touchBar
 
-local barIcon = Instance.new("TextLabel")
-barIcon.Parent = touchBar
-barIcon.Size = UDim2.fromScale(1, 1)
-barIcon.BackgroundTransparency = 1
-barIcon.Text = "B"
-barIcon.TextColor3 = TEXT_COL
-barIcon.Font = Enum.Font.GothamBold
-barIcon.TextSize = 26
-barIcon.ZIndex = 51
-barIcon.Active = false
+local tbs = Instance.new("UIStroke")
+tbs.Color = GLASS_STROKE
+tbs.Transparency = GLASS_STROKE_T
+tbs.Thickness = 1.5
+tbs.Parent = touchBar
 
 -- ============================================================
 --  FULL GLASS PANEL — EXACT IY SIZE & POSITION (250 x 220)
@@ -198,13 +219,9 @@ closeBtn.Font = Enum.Font.GothamBold
 closeBtn.TextSize = 14
 closeBtn.ZIndex = 15
 closeBtn.Active = true
-closeBtn.Activated:Connect(function()
-    panel.Visible = false
-    touchBar.Visible = true
-end)
 
 -- ============================================================
---  COMMAND BAR + RUN BUTTON (FIXED FOR ALL IY COMMANDS)
+--  COMMAND BAR + RUN BUTTON
 -- ============================================================
 local cmdBox = Instance.new("TextBox")
 cmdBox.Parent = panel
@@ -227,7 +244,6 @@ cmdBox.ZIndex = 15
 local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 8); cc.Parent = cmdBox
 local cs = Instance.new("UIStroke"); cs.Color = GLASS_STROKE; cs.Transparency = 0.85; cs.Parent = cmdBox
 
--- Force mobile keyboard open on tap
 cmdBox.InputBegan:Connect(function(i)
     if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
         task.defer(function()
@@ -235,41 +251,31 @@ cmdBox.InputBegan:Connect(function(i)
         end)
     end
 end)
-cmdBox.Activated:Connect(function()
-    task.defer(function()
-        pcall(function() cmdBox:CaptureFocus() end)
-    end)
-end)
 
--- Find original IY command box (fallback)
 local function getOriginalIYCmdbar()
-    local root = gethui and gethui() or CoreGui
-    for _, v in ipairs(root:GetDescendants()) do
-        if v:IsA("TextBox") and (v.Name == "Cmdbar" or v.PlaceholderText == "Command Bar") then
-            return v
-        end
-    end
-    for _, v in ipairs(CoreGui:GetDescendants()) do
-        if v:IsA("TextBox") and (v.Name == "Cmdbar" or v.PlaceholderText == "Command Bar") then
-            return v
+    local roots = { gethui and gethui() or CoreGui, CoreGui }
+    for _, root in ipairs(roots) do
+        if root then
+            for _, v in ipairs(root:GetDescendants()) do
+                if v:IsA("TextBox") and (v.Name == "Cmdbar" or v.PlaceholderText == "Command Bar") then
+                    return v
+                end
+            end
         end
     end
     return nil
 end
 
--- Master command runner
 local function runIYCommand(str)
     str = tostring(str):gsub("^%s+", ""):gsub("%s+$", "")
     if str == "" then return end
 
-    -- 1) Direct execCmd from getgenv / global
     local fn = (getgenv and getgenv().execCmd) or execCmd
     if type(fn) == "function" then
         local ok = pcall(fn, str)
         if ok then return end
     end
 
-    -- 2) Fallback: trigger original IY Cmdbar via ReleaseFocus(true)
     local orig = getOriginalIYCmdbar()
     if orig then
         orig.Text = str
@@ -295,12 +301,10 @@ local function tryRunCmdBox()
     end
 end
 
--- On keyboard Enter / focus lost -> run (even if enter flag is false on mobile!)
-cmdBox.FocusLost:Connect(function(enter)
+cmdBox.FocusLost:Connect(function()
     tryRunCmdBox()
 end)
 
--- RUN button next to command bar
 local runBtn = Instance.new("TextButton")
 runBtn.Parent = panel
 runBtn.Size = UDim2.new(0, 52, 0, 26)
@@ -524,7 +528,6 @@ local function applyHitbox(plr)
     hitboxList[plr.Name] = { part = part, conn = conn }
 end
 
--- Label
 local hbLabel = Instance.new("TextLabel")
 hbLabel.Parent = scroller
 hbLabel.Position = UDim2.new(0, 2, 0, 104)
@@ -537,7 +540,6 @@ hbLabel.TextSize = 11
 hbLabel.TextXAlignment = Enum.TextXAlignment.Left
 hbLabel.ZIndex = 15
 
--- Player list
 local playerListFrame = Instance.new("ScrollingFrame")
 playerListFrame.Parent = scroller
 playerListFrame.Position = UDim2.new(0, 0, 0, 122)
@@ -603,7 +605,6 @@ Players.PlayerRemoving:Connect(function(p)
     refreshPlayerList()
 end)
 
--- Hitbox controls
 local sizeLabel = Instance.new("TextLabel")
 sizeLabel.Parent = scroller
 sizeLabel.Position = UDim2.new(0, 2, 0, 202)
@@ -658,7 +659,6 @@ makeBtn(sizeRow, "Cancel", false, false, function()
     end
 end)
 
--- auto reapply on respawn
 local function hookRespawn(plr)
     plr.CharacterAdded:Connect(function()
         task.wait(1)
@@ -673,67 +673,120 @@ for _, p in ipairs(Players:GetPlayers()) do hookRespawn(p) end
 Players.PlayerAdded:Connect(hookRespawn)
 
 -- ============================================================
---  OPEN / MINIMIZE LOGIC
+--  OPEN / MINIMIZE
 -- ============================================================
 local function openPanel()
     panel.Visible = true
-    panel.ZIndex = 10
+    backdrop.Visible = true
     touchBar.Visible = false
     refreshPlayerList()
 end
 
--- ============================================================
---  UNIVERSAL TOUCH DETECT FOR "B" BUTTON
--- ============================================================
-local function isPointInsideB(pos)
-    if not touchBar.Visible then return false end
-    local abs = touchBar.AbsolutePosition
-    local size = touchBar.AbsoluteSize
-    return pos.X >= abs.X - 10 and pos.X <= abs.X + size.X + 10
-       and pos.Y >= abs.Y - 10 and pos.Y <= abs.Y + size.Y + 10
+local function minimizePanel()
+    panel.Visible = false
+    backdrop.Visible = false
+    touchBar.Visible = true
 end
 
-local lastTouch = 0
-UserInputService.InputBegan:Connect(function(input)
+local function bindMinimize(b)
+    local last = 0
+    local function fire()
+        local now = tick()
+        if now - last < 0.2 then return end
+        last = now
+        minimizePanel()
+    end
+    b.Activated:Connect(fire)
+    b.InputEnded:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+            fire()
+        end
+    end)
+end
+
+bindMinimize(closeBtn)
+bindMinimize(backdrop)
+
+-- ============================================================
+--  "C" BUTTON: TOUCH TO OPEN + DRAG TO MOVE
+-- ============================================================
+local cDragging = false
+local cMoved = false
+local cStartPos = nil
+local cStartTouch = nil
+local lastCOpen = 0
+
+local function tryOpenFromC()
+    local now = tick()
+    if now - lastCOpen < 0.4 then return end
+    lastCOpen = now
+    openPanel()
+end
+
+local function clampCPos(newPos)
+    local viewport = workspace.CurrentCamera.ViewportSize
+    local absX = newPos.X.Offset
+    local absY = newPos.Y.Offset
+    local btnSize = 60
+    local maxX = viewport.X - btnSize
+    local maxY = viewport.Y - btnSize
+    absX = math.clamp(absX, 0, math.max(0, maxX))
+    absY = math.clamp(absY, 0, math.max(0, maxY))
+    return UDim2.new(0, absX, 0, absY)
+end
+
+-- Convert initial scale/offset into absolute offset for smooth dragging
+touchBar.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-        if isPointInsideB(input.Position) then
-            local now = tick()
-            if now - lastTouch > 0.4 then
-                lastTouch = now
-                openPanel()
-            end
+        cDragging = true
+        cMoved = false
+        cStartTouch = input.Position
+        local abs = touchBar.AbsolutePosition
+        cStartPos = Vector2.new(abs.X, abs.Y)
+    end
+end)
+
+touchBar.InputChanged:Connect(function(input)
+    if not cDragging then return end
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = Vector2.new(input.Position.X - cStartTouch.X, input.Position.Y - cStartTouch.Y)
+        if math.abs(delta.X) > 10 or math.abs(delta.Y) > 10 then
+            cMoved = true
+            local target = Vector2.new(cStartPos.X + delta.X, cStartPos.Y + delta.Y)
+            local viewport = workspace.CurrentCamera.ViewportSize
+            target = Vector2.new(
+                math.clamp(target.X, 0, math.max(0, viewport.X - 60)),
+                math.clamp(target.Y, 0, math.max(0, viewport.Y - 60))
+            )
+            touchBar.Position = UDim2.new(0, target.X, 0, target.Y)
+            touchBar.AnchorPoint = Vector2.new(0, 0)
         end
     end
 end)
 
--- Drag support for B
-local dragging, dragStart, startPos
-touchBar.InputBegan:Connect(function(i)
-    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging = true
-        dragStart = i.Position
-        startPos = touchBar.Position
-    end
-end)
-touchBar.InputChanged:Connect(function(i)
-    if dragging and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement) then
-        local d = i.Position - dragStart
-        if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then
-            touchBar.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+touchBar.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        if cDragging and not cMoved then
+            tryOpenFromC()
         end
+        cDragging = false
     end
 end)
-touchBar.InputEnded:Connect(function()
-    dragging = false
+
+-- Fallback tap (mouse click / double guarantee)
+touchBar.Activated:Connect(function()
+    if not cMoved then
+        tryOpenFromC()
+    end
 end)
 
 -- ============================================================
 --  AUTO OPEN FIRST TIME
 -- ============================================================
-touchBar.Visible = false
+touchBar.Visible = true
 task.spawn(function()
     task.wait(0.5)
     openPanel()
 end)
 
-if notify then notify("IY Glass", "Ready! Type IY commands & tap RUN.") end
+if notify then notify("IY Glass", "Ready! Tap C to open, tap outside to minimize.") end
