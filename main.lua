@@ -103,70 +103,76 @@ pcall(function()
 end)
 
 -- ============================================================
---  1) FLOATING TOUCH BAR (Name = "A") — 100% FIXED
+--  1) FLOATING TOUCH BAR ("A") — TextButton (Best touch support!)
 -- ============================================================
-local touchBar = makeGlass(sg, UDim2.new(0, 64, 0, 64), UDim2.new(1, -84, 0.35, -32), 32)
+local touchBar = Instance.new("TextButton")
+touchBar.Name = "GlassAButton"
+touchBar.Parent = sg
+touchBar.Size = UDim2.new(0, 64, 0, 64)
+touchBar.Position = UDim2.new(1, -84, 0.35, -32)
+touchBar.BackgroundColor3 = GLASS_BG
+touchBar.BackgroundTransparency = GLASS_BG_T
+touchBar.BorderSizePixel = 0
+touchBar.Text = "A"
+touchBar.TextColor3 = TEXT_COL
+touchBar.Font = Enum.Font.GothamBold
+touchBar.TextSize = 26
+touchBar.AutoButtonColor = true
 touchBar.Active = true
 touchBar.ZIndex = 50
-touchBar.ClipsDescendants = false
 
-local tbCorner = touchBar:FindFirstChildOfClass("UICorner")
-if tbCorner then tbCorner.CornerRadius = UDim.new(1, 0) end
+local tbc = Instance.new("UICorner")
+tbc.CornerRadius = UDim.new(1, 0)
+tbc.Parent = touchBar
 
-local barIcon = Instance.new("TextLabel")
-barIcon.Parent = touchBar
-barIcon.Size = UDim2.fromScale(1, 1)
-barIcon.BackgroundTransparency = 1
-barIcon.Text = "A"                  -- Changed from "IY" to "A"
-barIcon.TextColor3 = TEXT_COL
-barIcon.Font = Enum.Font.GothamBold
-barIcon.TextSize = 26               -- Slightly bigger for single letter
-barIcon.ZIndex = 51
-barIcon.Active = false
-barIcon.TextEditable = false
+local tbs = Instance.new("UIStroke")
+tbs.Color = GLASS_STROKE
+tbs.Transparency = GLASS_STROKE_T
+tbs.Thickness = 1.5
+tbs.Parent = touchBar
 
 local openPanel
-local dragging = false
-local dragMoved = false
-local dragStart = nil
-local startPos = nil
+local barDragging = false
+local barMoved = false
+local barStart, barStartPos
 
--- Touch Start
-touchBar.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging = true
-        dragMoved = false
-        dragStart = input.Position
-        startPos = touchBar.Position
+touchBar.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+        barDragging = true
+        barMoved = false
+        barStart = i.Position
+        barStartPos = touchBar.Position
     end
 end)
 
--- Touch Move / Drag
-touchBar.InputChanged:Connect(function(input)
-    if not dragging then return end
-    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
-        local delta = input.Position - dragStart
-        if math.abs(delta.X) > 8 or math.abs(delta.Y) > 8 then
-            dragMoved = true
+touchBar.InputChanged:Connect(function(i)
+    if not barDragging then return end
+    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement then
+        local d = i.Position - barStart
+        if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then
+            barMoved = true
         end
-        if dragMoved then
+        if barMoved then
             touchBar.Position = UDim2.new(
-                startPos.X.Scale, startPos.X.Offset + delta.X,
-                startPos.Y.Scale, startPos.Y.Offset + delta.Y
+                barStartPos.X.Scale, barStartPos.X.Offset + d.X,
+                barStartPos.Y.Scale, barStartPos.Y.Offset + d.Y
             )
         end
     end
 end)
 
--- Touch End (Tap Detection)
-touchBar.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-        if dragging and not dragMoved then
+touchBar.InputEnded:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+        if barDragging and not barMoved then
             if openPanel then openPanel() end
         end
-        dragging = false
-        dragMoved = false
+        barDragging = false
     end
+end)
+
+-- Backup: TextButton click also fires open
+touchBar.MouseButton1Click:Connect(function()
+    if openPanel then openPanel() end
 end)
 
 -- ============================================================
@@ -541,4 +547,13 @@ panel.InputBegan:Connect(function(i)
     end
 end)
 
-if notify then notify("IY Glass", "Loaded. Tap the A circle.") end
+-- ============================================================
+--  AUTO OPEN FIRST TIME + SHOW "A" BAR AFTER CLOSE
+-- ============================================================
+touchBar.Visible = false
+task.spawn(function()
+    task.wait(0.5)
+    openPanel()  -- First time auto open!
+end)
+
+if notify then notify("IY Glass", "Opened! Close & tap 'A' to reopen.") end
