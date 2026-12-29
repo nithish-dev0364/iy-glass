@@ -4,6 +4,17 @@
 ]]
 
 -- ============================================================
+--  CLEANUP OLD OVERLAY (if re-executing)
+-- ============================================================
+pcall(function()
+    local parent = gethui and gethui() or game:GetService("CoreGui")
+    local old = parent:FindFirstChild("IY_GlassOverlay")
+    if old then old:Destroy() end
+    local oldCore = game:GetService("CoreGui"):FindFirstChild("IY_GlassOverlay")
+    if oldCore then oldCore:Destroy() end
+end)
+
+-- ============================================================
 --  PART 1: LOAD ORIGINAL INFINITE YIELD
 -- ============================================================
 if not IY_LOADED then
@@ -64,7 +75,6 @@ local function makeGlass(parent, size, pos, radius)
     return f
 end
 
--- Reliable Mobile Button (uses Activated + debounce)
 local function makeBtn(parent, text, isToggle, defaultOn, onClick)
     local b = Instance.new("TextButton")
     b.Parent = parent
@@ -96,7 +106,6 @@ local function makeBtn(parent, text, isToggle, defaultOn, onClick)
     end
 
     b.Activated:Connect(fire)
-    -- Extra mobile fallback
     b.InputEnded:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
             fire()
@@ -194,67 +203,161 @@ closeBtn.Activated:Connect(function()
     touchBar.Visible = true
 end)
 
--- Command bar
+-- ============================================================
+--  COMMAND BAR + RUN BUTTON (FIXED FOR ALL IY COMMANDS)
+-- ============================================================
 local cmdBox = Instance.new("TextBox")
 cmdBox.Parent = panel
-cmdBox.Size = UDim2.new(1, -16, 0, 24)
+cmdBox.Size = UDim2.new(1, -68, 0, 26)
 cmdBox.Position = UDim2.new(0, 8, 0, 24)
 cmdBox.BackgroundColor3 = SUB_BG
 cmdBox.BackgroundTransparency = SUB_BG_T
 cmdBox.BorderSizePixel = 0
-cmdBox.PlaceholderText = "Command Bar..."
+cmdBox.PlaceholderText = "IY Command..."
 cmdBox.PlaceholderColor3 = Color3.fromRGB(180, 180, 190)
 cmdBox.Text = ""
 cmdBox.TextColor3 = TEXT_COL
 cmdBox.Font = Enum.Font.Gotham
 cmdBox.TextSize = 12
 cmdBox.ClearTextOnFocus = false
-cmdBox.ZIndex = 15
+cmdBox.TextEditable = true
 cmdBox.Active = true
+cmdBox.Selectable = true
+cmdBox.ZIndex = 15
 local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 8); cc.Parent = cmdBox
 local cs = Instance.new("UIStroke"); cs.Color = GLASS_STROKE; cs.Transparency = 0.85; cs.Parent = cmdBox
 
-cmdBox.FocusLost:Connect(function(enter)
-    if enter and cmdBox.Text ~= "" then
-        if execCmd then pcall(execCmd, cmdBox.Text) end
+-- Force mobile keyboard open on tap
+cmdBox.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+        task.defer(function()
+            pcall(function() cmdBox:CaptureFocus() end)
+        end)
+    end
+end)
+cmdBox.Activated:Connect(function()
+    task.defer(function()
+        pcall(function() cmdBox:CaptureFocus() end)
+    end)
+end)
+
+-- Find original IY command box (fallback)
+local function getOriginalIYCmdbar()
+    local root = gethui and gethui() or CoreGui
+    for _, v in ipairs(root:GetDescendants()) do
+        if v:IsA("TextBox") and (v.Name == "Cmdbar" or v.PlaceholderText == "Command Bar") then
+            return v
+        end
+    end
+    for _, v in ipairs(CoreGui:GetDescendants()) do
+        if v:IsA("TextBox") and (v.Name == "Cmdbar" or v.PlaceholderText == "Command Bar") then
+            return v
+        end
+    end
+    return nil
+end
+
+-- Master command runner
+local function runIYCommand(str)
+    str = tostring(str):gsub("^%s+", ""):gsub("%s+$", "")
+    if str == "" then return end
+
+    -- 1) Direct execCmd from getgenv / global
+    local fn = (getgenv and getgenv().execCmd) or execCmd
+    if type(fn) == "function" then
+        local ok = pcall(fn, str)
+        if ok then return end
+    end
+
+    -- 2) Fallback: trigger original IY Cmdbar via ReleaseFocus(true)
+    local orig = getOriginalIYCmdbar()
+    if orig then
+        orig.Text = str
+        pcall(function() orig:CaptureFocus() end)
+        task.wait(0.05)
+        pcall(function() orig:ReleaseFocus(true) end)
+        task.wait(0.05)
+        if orig.Text == str then orig.Text = "" end
+    else
+        warn("[IY Glass] execCmd not found & original Cmdbar missing.")
+    end
+end
+
+local lastRun = 0
+local function tryRunCmdBox()
+    local now = tick()
+    if now - lastRun < 0.25 then return end
+    lastRun = now
+    local txt = cmdBox.Text
+    if txt and txt ~= "" then
+        runIYCommand(txt)
         cmdBox.Text = ""
+    end
+end
+
+-- On keyboard Enter / focus lost -> run (even if enter flag is false on mobile!)
+cmdBox.FocusLost:Connect(function(enter)
+    tryRunCmdBox()
+end)
+
+-- RUN button next to command bar
+local runBtn = Instance.new("TextButton")
+runBtn.Parent = panel
+runBtn.Size = UDim2.new(0, 52, 0, 26)
+runBtn.Position = UDim2.new(1, -60, 0, 24)
+runBtn.BackgroundColor3 = TOGGLE_ON_BG
+runBtn.BackgroundTransparency = 0.25
+runBtn.BorderSizePixel = 0
+runBtn.Text = "RUN"
+runBtn.TextColor3 = TEXT_COL
+runBtn.Font = Enum.Font.GothamBold
+runBtn.TextSize = 12
+runBtn.ZIndex = 15
+runBtn.Active = true
+local rbc = Instance.new("UICorner"); rbc.CornerRadius = UDim.new(0, 8); rbc.Parent = runBtn
+local rbs = Instance.new("UIStroke"); rbs.Color = GLASS_STROKE; rbs.Transparency = 0.85; rbs.Parent = runBtn
+
+runBtn.Activated:Connect(tryRunCmdBox)
+runBtn.InputEnded:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+        tryRunCmdBox()
     end
 end)
 
 -- Scrolling area
 local scroller = Instance.new("ScrollingFrame")
 scroller.Parent = panel
-scroller.Position = UDim2.new(0, 6, 0, 52)
-scroller.Size = UDim2.new(1, -12, 1, -58)
+scroller.Position = UDim2.new(0, 6, 0, 54)
+scroller.Size = UDim2.new(1, -12, 1, -60)
 scroller.BackgroundTransparency = 1
 scroller.BorderSizePixel = 0
 scroller.ScrollBarThickness = 4
 scroller.ScrollBarImageColor3 = Color3.fromRGB(120, 120, 130)
-scroller.CanvasSize = UDim2.new(0, 0, 0, 300)
+scroller.CanvasSize = UDim2.new(0, 0, 0, 330)
 scroller.ZIndex = 12
 scroller.Active = true
 scroller.ScrollingEnabled = true
 
 -- ============================================================
---  MAIN FEATURES GRID (Fly, Noclip, Reset, Server Hop, TP Tool)
+--  MAIN FEATURES GRID
 -- ============================================================
 local grid = Instance.new("Frame")
 grid.Parent = scroller
 grid.Position = UDim2.new(0, 0, 0, 0)
-grid.Size = UDim2.new(1, 0, 0, 102)
+grid.Size = UDim2.new(1, 0, 0, 100)
 grid.BackgroundTransparency = 1
 grid.ZIndex = 14
 
 local gridLayout = Instance.new("UIGridLayout")
 gridLayout.Parent = grid
-gridLayout.CellSize = UDim2.new(0.48, 0, 0, 30)
+gridLayout.CellSize = UDim2.new(0.48, 0, 0, 28)
 gridLayout.CellPadding = UDim2.new(0.04, 0, 0, 4)
 gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 
 local state = { fly = false, noclip = false, hitboxOn = false, hitboxSize = 1000 }
 local flyBV, flyBG, flyConn, noclipConn
 
--- ---------- FLY (Fixed for Mobile) ----------
+-- ---------- FLY ----------
 local flyBtn = makeBtn(grid, "Fly: OFF", true, false, function(btn)
     state.fly = not state.fly
     setToggleColor(btn, state.fly)
@@ -311,7 +414,7 @@ local flyBtn = makeBtn(grid, "Fly: OFF", true, false, function(btn)
     end
 end)
 
--- ---------- NOCLIP (Fixed) ----------
+-- ---------- NOCLIP ----------
 local noclipBtn = makeBtn(grid, "Noclip: OFF", true, false, function(btn)
     state.noclip = not state.noclip
     setToggleColor(btn, state.noclip)
@@ -372,7 +475,7 @@ end)
 
 -- ---------- TP TOOL ----------
 makeBtn(grid, "TP Tool", false, false, function()
-    if execCmd then pcall(execCmd, "tptool") end
+    runIYCommand("tptool")
 end)
 
 -- ============================================================
@@ -424,7 +527,7 @@ end
 -- Label
 local hbLabel = Instance.new("TextLabel")
 hbLabel.Parent = scroller
-hbLabel.Position = UDim2.new(0, 2, 0, 106)
+hbLabel.Position = UDim2.new(0, 2, 0, 104)
 hbLabel.Size = UDim2.new(1, -4, 0, 16)
 hbLabel.BackgroundTransparency = 1
 hbLabel.Text = "Hitbox — Select Player:"
@@ -437,8 +540,8 @@ hbLabel.ZIndex = 15
 -- Player list
 local playerListFrame = Instance.new("ScrollingFrame")
 playerListFrame.Parent = scroller
-playerListFrame.Position = UDim2.new(0, 0, 0, 124)
-playerListFrame.Size = UDim2.new(1, 0, 0, 72)
+playerListFrame.Position = UDim2.new(0, 0, 0, 122)
+playerListFrame.Size = UDim2.new(1, 0, 0, 76)
 playerListFrame.BackgroundColor3 = SUB_BG
 playerListFrame.BackgroundTransparency = SUB_BG_T
 playerListFrame.BorderSizePixel = 0
@@ -500,10 +603,10 @@ Players.PlayerRemoving:Connect(function(p)
     refreshPlayerList()
 end)
 
--- Hitbox controls (2x2 grid)
+-- Hitbox controls
 local sizeLabel = Instance.new("TextLabel")
 sizeLabel.Parent = scroller
-sizeLabel.Position = UDim2.new(0, 2, 0, 200)
+sizeLabel.Position = UDim2.new(0, 2, 0, 202)
 sizeLabel.Size = UDim2.new(1, -4, 0, 16)
 sizeLabel.BackgroundTransparency = 1
 sizeLabel.Text = "Hitbox Size & Action:"
@@ -515,7 +618,7 @@ sizeLabel.ZIndex = 15
 
 local sizeRow = Instance.new("Frame")
 sizeRow.Parent = scroller
-sizeRow.Position = UDim2.new(0, 0, 0, 218)
+sizeRow.Position = UDim2.new(0, 0, 0, 220)
 sizeRow.Size = UDim2.new(1, 0, 0, 64)
 sizeRow.BackgroundTransparency = 1
 sizeRow.ZIndex = 14
@@ -528,13 +631,13 @@ sizeGrid.SortOrder = Enum.SortOrder.LayoutOrder
 
 local size1000Btn, size2000Btn, applyBtn
 
-size1000Btn = makeBtn(sizeRow, "Size 1000", true, true, function(btn)
+size1000Btn = makeBtn(sizeRow, "Size 1000", true, true, function()
     state.hitboxSize = 1000
     setToggleColor(size1000Btn, true)
     setToggleColor(size2000Btn, false)
 end)
 
-size2000Btn = makeBtn(sizeRow, "Size 2000", true, false, function(btn)
+size2000Btn = makeBtn(sizeRow, "Size 2000", true, false, function()
     state.hitboxSize = 2000
     setToggleColor(size2000Btn, true)
     setToggleColor(size1000Btn, false)
@@ -547,7 +650,7 @@ applyBtn = makeBtn(sizeRow, "Apply Hitbox", true, false, function(btn)
     applyHitbox(selectedPlayer)
 end)
 
-local cancelBtn = makeBtn(sizeRow, "Cancel", false, false, function()
+makeBtn(sizeRow, "Cancel", false, false, function()
     state.hitboxOn = false
     if applyBtn then setToggleColor(applyBtn, false) end
     for name, _ in pairs(hitboxList) do
@@ -577,11 +680,6 @@ local function openPanel()
     panel.ZIndex = 10
     touchBar.Visible = false
     refreshPlayerList()
-end
-
-local function closePanel()
-    panel.Visible = false
-    touchBar.Visible = true
 end
 
 -- ============================================================
@@ -638,4 +736,4 @@ task.spawn(function()
     openPanel()
 end)
 
-if notify then notify("IY Glass", "Opened! Close & tap B to reopen.") end
+if notify then notify("IY Glass", "Ready! Type IY commands & tap RUN.") end
