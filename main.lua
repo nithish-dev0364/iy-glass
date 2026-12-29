@@ -1,5 +1,5 @@
 --[[
-    INFINITE YIELD — GLASS MOBILE EDITION (Single Script)
+    INFINITE YIELD — GLASS MOBILE KEYBOARD EDITION (Single Script)
     loadstring(game:HttpGet("https://raw.githubusercontent.com/nithish-dev0364/iy-glass/main/main.lua"))()
 ]]
 
@@ -28,18 +28,14 @@ if not IY_LOADED then
 end
 
 -- ============================================================
---  PART 2: GLASS OVERLAY
+--  PART 2: GLASS OVERLAY + ON-SCREEN KEYBOARD
 -- ============================================================
 local Players          = game:GetService("Players")
-local RunService       = game:GetService("RunService")
-local TeleportService  = game:GetService("TeleportService")
-local HttpService      = game:GetService("HttpService")
 local UserInputService = game:GetService("UserInputService")
 local CoreGui          = game:GetService("CoreGui")
 
 local LP = Players.LocalPlayer
 
--- ---------- Colors ----------
 local GLASS_BG       = Color3.fromRGB(22, 22, 28)
 local GLASS_BG_T     = 0.22
 local GLASS_STROKE   = Color3.fromRGB(255, 255, 255)
@@ -47,12 +43,11 @@ local GLASS_STROKE_T = 0.78
 local TEXT_COL       = Color3.fromRGB(245, 245, 250)
 local SUB_BG         = Color3.fromRGB(40, 40, 48)
 local SUB_BG_T       = 0.35
-
-local TOGGLE_ON_BG   = Color3.fromRGB(46, 204, 113)   -- Green ON
-local TOGGLE_OFF_BG  = Color3.fromRGB(231, 76, 60)    -- Red OFF
-local TOGGLE_TRANS   = 0.35
-local ACTION_BG      = Color3.fromRGB(52, 152, 219)
-local ACTION_TRANS   = 0.40
+local KEY_BG         = Color3.fromRGB(58, 58, 68)
+local KEY_BG_T       = 0.15
+local KEY_SPECIAL    = Color3.fromRGB(90, 90, 105)
+local ACCENT_ON      = Color3.fromRGB(46, 204, 113)
+local ACCENT_BLUE    = Color3.fromRGB(52, 152, 219)
 
 local function makeGlass(parent, size, pos, radius)
     local f = Instance.new("Frame")
@@ -74,48 +69,43 @@ local function makeGlass(parent, size, pos, radius)
     return f
 end
 
-local function makeBtn(parent, text, isToggle, defaultOn, onClick)
+local function makeKey(parent, text, bg, textSize, onClick)
     local b = Instance.new("TextButton")
     b.Parent = parent
-    b.BackgroundColor3 = isToggle and (defaultOn and TOGGLE_ON_BG or TOGGLE_OFF_BG) or ACTION_BG
-    b.BackgroundTransparency = isToggle and TOGGLE_TRANS or ACTION_TRANS
+    b.BackgroundColor3 = bg
+    b.BackgroundTransparency = KEY_BG_T
     b.BorderSizePixel = 0
     b.Text = text
     b.TextColor3 = TEXT_COL
     b.Font = Enum.Font.GothamMedium
-    b.TextSize = 12
+    b.TextSize = textSize or 14
     b.AutoButtonColor = true
-    b.ZIndex = 15
+    b.ZIndex = 16
     b.Active = true
     local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 10)
+    c.CornerRadius = UDim.new(0, 7)
     c.Parent = b
     local s = Instance.new("UIStroke")
     s.Color = GLASS_STROKE
-    s.Transparency = 0.85
+    s.Transparency = 0.88
     s.Thickness = 1
     s.Parent = b
 
     local last = 0
     local function fire()
         local now = tick()
-        if now - last < 0.2 then return end
+        if now - last < 0.08 then return end
         last = now
-        onClick(b)
+        onClick()
     end
 
     b.Activated:Connect(fire)
-    b.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+    b.InputEnded:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
             fire()
         end
     end)
     return b
-end
-
-local function setToggleColor(btn, on)
-    btn.BackgroundColor3 = on and TOGGLE_ON_BG or TOGGLE_OFF_BG
-    btn.BackgroundTransparency = TOGGLE_TRANS
 end
 
 -- ---------- ScreenGui ----------
@@ -137,16 +127,14 @@ task.spawn(function()
             if v.Parent then v.Parent.Visible = false end
         end
         if (v:IsA("TextButton") or v:IsA("TextLabel")) and v.Text == "IY" then
-            if v.Parent and v.Parent.Name ~= "C_Floating" then
+            if v.Parent and v.Parent.Name ~= "D_Floating" then
                 v.Parent.Visible = false
             end
         end
     end
 end)
 
--- ============================================================
---  FULL-SCREEN BACKDROP (Tap anywhere outside panel -> minimize)
--- ============================================================
+-- ---------- Backdrop (tap anywhere outside to minimize) ----------
 local backdrop = Instance.new("TextButton")
 backdrop.Name = "GlassBackdrop"
 backdrop.Parent = sg
@@ -160,17 +148,17 @@ backdrop.ZIndex = 8
 backdrop.Visible = false
 
 -- ============================================================
---  FLOATING "C" BUTTON — Direct TextButton (Touch + Drag 100%)
+--  FLOATING "D" BUTTON
 -- ============================================================
 local touchBar = Instance.new("TextButton")
-touchBar.Name = "C_Floating"
+touchBar.Name = "D_Floating"
 touchBar.Parent = sg
 touchBar.Size = UDim2.new(0, 60, 0, 60)
 touchBar.Position = UDim2.new(1, -74, 0.5, -30)
 touchBar.BackgroundColor3 = GLASS_BG
 touchBar.BackgroundTransparency = GLASS_BG_T
 touchBar.BorderSizePixel = 0
-touchBar.Text = "C"
+touchBar.Text = "D"
 touchBar.TextColor3 = TEXT_COL
 touchBar.Font = Enum.Font.GothamBold
 touchBar.TextSize = 26
@@ -189,69 +177,79 @@ tbs.Thickness = 1.5
 tbs.Parent = touchBar
 
 -- ============================================================
---  FULL GLASS PANEL — EXACT IY SIZE & POSITION (250 x 220)
+--  FULL GLASS PANEL (Keyboard size)
 -- ============================================================
-local panel = makeGlass(sg, UDim2.new(0, 250, 0, 220), UDim2.new(1, -250, 1, -220), 12)
+local panel = makeGlass(sg, UDim2.new(0, 340, 0, 420), UDim2.new(0.5, -170, 0.5, -210), 16)
 panel.Visible = false
 panel.Active = false
 panel.ZIndex = 10
 
 local panelTitle = Instance.new("TextLabel")
 panelTitle.Parent = panel
-panelTitle.Size = UDim2.new(1, -34, 0, 20)
-panelTitle.Position = UDim2.new(0, 8, 0, 2)
+panelTitle.Size = UDim2.new(1, -40, 0, 24)
+panelTitle.Position = UDim2.new(0, 10, 0, 4)
 panelTitle.BackgroundTransparency = 1
-panelTitle.Text = "Infinite Yield • Glass"
+panelTitle.Text = "Infinite Yield • Keyboard"
 panelTitle.TextColor3 = TEXT_COL
 panelTitle.Font = Enum.Font.GothamBold
-panelTitle.TextSize = 12
+panelTitle.TextSize = 13
 panelTitle.TextXAlignment = Enum.TextXAlignment.Left
 panelTitle.ZIndex = 12
 
 local closeBtn = Instance.new("TextButton")
 closeBtn.Parent = panel
-closeBtn.Size = UDim2.new(0, 24, 0, 20)
-closeBtn.Position = UDim2.new(1, -26, 0, 2)
+closeBtn.Size = UDim2.new(0, 26, 0, 24)
+closeBtn.Position = UDim2.new(1, -30, 0, 4)
 closeBtn.BackgroundTransparency = 1
 closeBtn.Text = "✕"
 closeBtn.TextColor3 = TEXT_COL
 closeBtn.Font = Enum.Font.GothamBold
-closeBtn.TextSize = 14
-closeBtn.ZIndex = 15
+closeBtn.TextSize = 15
+closeBtn.ZIndex = 16
 closeBtn.Active = true
 
 -- ============================================================
---  COMMAND BAR + RUN BUTTON
+--  COMMAND BAR (Display + RUN/CLEAR)
 -- ============================================================
 local cmdBox = Instance.new("TextBox")
 cmdBox.Parent = panel
-cmdBox.Size = UDim2.new(1, -68, 0, 26)
-cmdBox.Position = UDim2.new(0, 8, 0, 24)
+cmdBox.Size = UDim2.new(1, -80, 0, 32)
+cmdBox.Position = UDim2.new(0, 10, 0, 32)
 cmdBox.BackgroundColor3 = SUB_BG
 cmdBox.BackgroundTransparency = SUB_BG_T
 cmdBox.BorderSizePixel = 0
-cmdBox.PlaceholderText = "IY Command..."
+cmdBox.PlaceholderText = "Tap keyboard below..."
 cmdBox.PlaceholderColor3 = Color3.fromRGB(180, 180, 190)
 cmdBox.Text = ""
 cmdBox.TextColor3 = TEXT_COL
 cmdBox.Font = Enum.Font.Gotham
-cmdBox.TextSize = 12
+cmdBox.TextSize = 14
 cmdBox.ClearTextOnFocus = false
-cmdBox.TextEditable = true
-cmdBox.Active = true
-cmdBox.Selectable = true
+cmdBox.TextEditable = false
+cmdBox.Active = false
 cmdBox.ZIndex = 15
 local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 8); cc.Parent = cmdBox
 local cs = Instance.new("UIStroke"); cs.Color = GLASS_STROKE; cs.Transparency = 0.85; cs.Parent = cmdBox
 
-cmdBox.InputBegan:Connect(function(i)
-    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-        task.defer(function()
-            pcall(function() cmdBox:CaptureFocus() end)
-        end)
-    end
-end)
+local runBtn = Instance.new("TextButton")
+runBtn.Parent = panel
+runBtn.Size = UDim2.new(0, 60, 0, 32)
+runBtn.Position = UDim2.new(1, -70, 0, 32)
+runBtn.BackgroundColor3 = ACCENT_ON
+runBtn.BackgroundTransparency = 0.2
+runBtn.BorderSizePixel = 0
+runBtn.Text = "RUN"
+runBtn.TextColor3 = TEXT_COL
+runBtn.Font = Enum.Font.GothamBold
+runBtn.TextSize = 13
+runBtn.ZIndex = 16
+runBtn.Active = true
+local rbc = Instance.new("UICorner"); rbc.CornerRadius = UDim.new(0, 8); rbc.Parent = runBtn
+local rbs = Instance.new("UIStroke"); rbs.Color = GLASS_STROKE; rbs.Transparency = 0.85; rbs.Parent = runBtn
 
+-- ============================================================
+--  IY COMMAND EXECUTOR
+-- ============================================================
 local function getOriginalIYCmdbar()
     local roots = { gethui and gethui() or CoreGui, CoreGui }
     for _, root in ipairs(roots) do
@@ -289,388 +287,203 @@ local function runIYCommand(str)
     end
 end
 
-local lastRun = 0
-local function tryRunCmdBox()
-    local now = tick()
-    if now - lastRun < 0.25 then return end
-    lastRun = now
-    local txt = cmdBox.Text
-    if txt and txt ~= "" then
-        runIYCommand(txt)
+-- ============================================================
+--  ON-SCREEN KEYBOARD (Google Gboard style)
+-- ============================================================
+local keyboardFrame = Instance.new("Frame")
+keyboardFrame.Parent = panel
+keyboardFrame.Position = UDim2.new(0, 8, 0, 72)
+keyboardFrame.Size = UDim2.new(1, -16, 1, -80)
+keyboardFrame.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
+keyboardFrame.BackgroundTransparency = 0.25
+keyboardFrame.BorderSizePixel = 0
+keyboardFrame.ZIndex = 14
+local kfc = Instance.new("UICorner"); kfc.CornerRadius = UDim.new(0, 12); kfc.Parent = keyboardFrame
+local kfs = Instance.new("UIStroke"); kfs.Color = GLASS_STROKE; kfs.Transparency = 0.88; kfs.Parent = keyboardFrame
+
+local currentText = ""
+local caps = false
+local numsMode = false
+
+local rows = {}
+local function createRow(y, height)
+    local r = Instance.new("Frame")
+    r.Parent = keyboardFrame
+    r.Position = UDim2.new(0, 6, 0, y)
+    r.Size = UDim2.new(1, -12, 0, height)
+    r.BackgroundTransparency = 1
+    r.ZIndex = 15
+    local l = Instance.new("UIListLayout")
+    l.Parent = r
+    l.FillDirection = Enum.FillDirection.Horizontal
+    l.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    l.VerticalAlignment = Enum.VerticalAlignment.Center
+    l.Padding = UDim.new(0, 4)
+    l.SortOrder = Enum.SortOrder.LayoutOrder
+    return r
+end
+
+local row1 = createRow(8, 54)
+local row2 = createRow(70, 54)
+local row3 = createRow(132, 54)
+local row4 = createRow(194, 54)
+
+local function addCharKey(row, char, isUpper)
+    local b = makeKey(row, isUpper and char:upper() or char, KEY_BG, 16, function()
+        currentText = currentText .. (isUpper and char:upper() or char)
+        cmdBox.Text = currentText
+    end)
+    b.Size = UDim2.new(0, 28, 0, 46)
+    return b
+end
+
+local function rebuildKeyboard()
+    for _, r in ipairs({row1, row2, row3, row4}) do
+        for _, ch in ipairs(r:GetChildren()) do
+            if ch:IsA("TextButton") then ch:Destroy() end
+        end
+    end
+
+    if numsMode then
+        local r1Chars = {"1","2","3","4","5","6","7","8","9","0"}
+        local r2Chars = {"-","/",":",";","(",")","$","&","@","\""}
+        local r3Chars = {".",",","?","!","'","#","%","*","+","="}
+        for _, c in ipairs(r1Chars) do addCharKey(row1, c, false) end
+        for _, c in ipairs(r2Chars) do addCharKey(row2, c, false) end
+        for _, c in ipairs(r3Chars) do addCharKey(row3, c, false) end
+
+        local abcBtn = makeKey(row4, "ABC", KEY_SPECIAL, 14, function()
+            numsMode = false
+            rebuildKeyboard()
+        end)
+        abcBtn.Size = UDim2.new(0, 50, 0, 46)
+
+        local commaBtn = makeKey(row4, ",", KEY_BG, 18, function()
+            currentText = currentText .. ","
+            cmdBox.Text = currentText
+        end)
+        commaBtn.Size = UDim2.new(0, 28, 0, 46)
+
+        local spaceBtn = makeKey(row4, "space", KEY_BG, 14, function()
+            currentText = currentText .. " "
+            cmdBox.Text = currentText
+        end)
+        spaceBtn.Size = UDim2.new(0, 120, 0, 46)
+
+        local dotBtn = makeKey(row4, ".", KEY_BG, 18, function()
+            currentText = currentText .. "."
+            cmdBox.Text = currentText
+        end)
+        dotBtn.Size = UDim2.new(0, 28, 0, 46)
+
+        local enterBtn = makeKey(row4, "ENTER", ACCENT_ON, 13, function()
+            if currentText ~= "" then
+                runIYCommand(currentText)
+                currentText = ""
+                cmdBox.Text = ""
+            end
+        end)
+        enterBtn.Size = UDim2.new(0, 60, 0, 46)
+
+        local bsBtn = makeKey(row3, "⌫", KEY_SPECIAL, 18, function()
+            currentText = currentText:sub(1, -2)
+            cmdBox.Text = currentText
+        end)
+        bsBtn.Size = UDim2.new(0, 50, 0, 46)
+    else
+        local r1Chars = {"q","w","e","r","t","y","u","i","o","p"}
+        local r2Chars = {"a","s","d","f","g","h","j","k","l"}
+        local r3Chars = {"z","x","c","v","b","n","m"}
+
+        for _, c in ipairs(r1Chars) do addCharKey(row1, c, caps) end
+        for _, c in ipairs(r2Chars) do addCharKey(row2, c, caps) end
+        for _, c in ipairs(r3Chars) do addCharKey(row3, c, caps) end
+
+        local shiftBtn = makeKey(row3, "⇧", KEY_SPECIAL, 18, function()
+            caps = not caps
+            rebuildKeyboard()
+        end)
+        shiftBtn.Size = UDim2.new(0, 50, 0, 46)
+        shiftBtn.LayoutOrder = -1
+
+        local bsBtn = makeKey(row3, "⌫", KEY_SPECIAL, 18, function()
+            currentText = currentText:sub(1, -2)
+            cmdBox.Text = currentText
+        end)
+        bsBtn.Size = UDim2.new(0, 50, 0, 46)
+        bsBtn.LayoutOrder = 99
+
+        local numBtn = makeKey(row4, "?123", KEY_SPECIAL, 14, function()
+            numsMode = true
+            rebuildKeyboard()
+        end)
+        numBtn.Size = UDim2.new(0, 50, 0, 46)
+
+        local commaBtn = makeKey(row4, ",", KEY_BG, 18, function()
+            currentText = currentText .. ","
+            cmdBox.Text = currentText
+        end)
+        commaBtn.Size = UDim2.new(0, 28, 0, 46)
+
+        local spaceBtn = makeKey(row4, "space", KEY_BG, 14, function()
+            currentText = currentText .. " "
+            cmdBox.Text = currentText
+        end)
+        spaceBtn.Size = UDim2.new(0, 120, 0, 46)
+
+        local dotBtn = makeKey(row4, ".", KEY_BG, 18, function()
+            currentText = currentText .. "."
+            cmdBox.Text = currentText
+        end)
+        dotBtn.Size = UDim2.new(0, 28, 0, 46)
+
+        local enterBtn = makeKey(row4, "ENTER", ACCENT_ON, 13, function()
+            if currentText ~= "" then
+                runIYCommand(currentText)
+                currentText = ""
+                cmdBox.Text = ""
+            end
+        end)
+        enterBtn.Size = UDim2.new(0, 60, 0, 46)
+    end
+end
+
+rebuildKeyboard()
+
+-- Clear button
+local clearBtn = Instance.new("TextButton")
+clearBtn.Parent = panel
+clearBtn.Size = UDim2.new(0, 44, 0, 20)
+clearBtn.Position = UDim2.new(1, -104, 0, 38)
+clearBtn.BackgroundColor3 = ACCENT_BLUE
+clearBtn.BackgroundTransparency = 0.3
+clearBtn.BorderSizePixel = 0
+clearBtn.Text = "CLR"
+clearBtn.TextColor3 = TEXT_COL
+clearBtn.Font = Enum.Font.GothamBold
+clearBtn.TextSize = 10
+clearBtn.ZIndex = 16
+clearBtn.Active = true
+local cbc = Instance.new("UICorner"); cbc.CornerRadius = UDim.new(0, 6); cbc.Parent = clearBtn
+
+clearBtn.Activated:Connect(function()
+    currentText = ""
+    cmdBox.Text = ""
+end)
+
+local function runNow()
+    if currentText ~= "" then
+        runIYCommand(currentText)
+        currentText = ""
         cmdBox.Text = ""
     end
 end
-
-cmdBox.FocusLost:Connect(function()
-    tryRunCmdBox()
-end)
-
-local runBtn = Instance.new("TextButton")
-runBtn.Parent = panel
-runBtn.Size = UDim2.new(0, 52, 0, 26)
-runBtn.Position = UDim2.new(1, -60, 0, 24)
-runBtn.BackgroundColor3 = TOGGLE_ON_BG
-runBtn.BackgroundTransparency = 0.25
-runBtn.BorderSizePixel = 0
-runBtn.Text = "RUN"
-runBtn.TextColor3 = TEXT_COL
-runBtn.Font = Enum.Font.GothamBold
-runBtn.TextSize = 12
-runBtn.ZIndex = 15
-runBtn.Active = true
-local rbc = Instance.new("UICorner"); rbc.CornerRadius = UDim.new(0, 8); rbc.Parent = runBtn
-local rbs = Instance.new("UIStroke"); rbs.Color = GLASS_STROKE; rbs.Transparency = 0.85; rbs.Parent = runBtn
-
-runBtn.Activated:Connect(tryRunCmdBox)
+runBtn.Activated:Connect(runNow)
 runBtn.InputEnded:Connect(function(i)
     if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-        tryRunCmdBox()
+        runNow()
     end
 end)
-
--- Scrolling area
-local scroller = Instance.new("ScrollingFrame")
-scroller.Parent = panel
-scroller.Position = UDim2.new(0, 6, 0, 54)
-scroller.Size = UDim2.new(1, -12, 1, -60)
-scroller.BackgroundTransparency = 1
-scroller.BorderSizePixel = 0
-scroller.ScrollBarThickness = 4
-scroller.ScrollBarImageColor3 = Color3.fromRGB(120, 120, 130)
-scroller.CanvasSize = UDim2.new(0, 0, 0, 330)
-scroller.ZIndex = 12
-scroller.Active = true
-scroller.ScrollingEnabled = true
-
--- ============================================================
---  MAIN FEATURES GRID
--- ============================================================
-local grid = Instance.new("Frame")
-grid.Parent = scroller
-grid.Position = UDim2.new(0, 0, 0, 0)
-grid.Size = UDim2.new(1, 0, 0, 100)
-grid.BackgroundTransparency = 1
-grid.ZIndex = 14
-
-local gridLayout = Instance.new("UIGridLayout")
-gridLayout.Parent = grid
-gridLayout.CellSize = UDim2.new(0.48, 0, 0, 28)
-gridLayout.CellPadding = UDim2.new(0.04, 0, 0, 4)
-gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
-
-local state = { fly = false, noclip = false, hitboxOn = false, hitboxSize = 1000 }
-local flyBV, flyBG, flyConn, noclipConn
-
--- ---------- FLY ----------
-local flyBtn = makeBtn(grid, "Fly: OFF", true, false, function(btn)
-    state.fly = not state.fly
-    setToggleColor(btn, state.fly)
-    btn.Text = "Fly: " .. (state.fly and "ON" or "OFF")
-
-    local char = LP.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-
-    if state.fly then
-        if hrp and hum then
-            hum.PlatformStand = true
-            flyBV = Instance.new("BodyVelocity")
-            flyBV.MaxForce = Vector3.new(1e9, 1e9, 1e9)
-            flyBV.Velocity = Vector3.zero
-            flyBV.Parent = hrp
-            flyBG = Instance.new("BodyGyro")
-            flyBG.MaxTorque = Vector3.new(1e9, 1e9, 1e9)
-            flyBG.P = 1e4
-            flyBG.Parent = hrp
-        end
-        flyConn = RunService.RenderStepped:Connect(function()
-            local c = LP.Character
-            local r = c and c:FindFirstChild("HumanoidRootPart")
-            local h = c and c:FindFirstChildOfClass("Humanoid")
-            local cam = workspace.CurrentCamera
-            if not r or not h then return end
-            if not flyBV or flyBV.Parent ~= r then
-                if flyBV then flyBV:Destroy() end
-                flyBV = Instance.new("BodyVelocity")
-                flyBV.MaxForce = Vector3.new(1e9, 1e9, 1e9)
-                flyBV.Parent = r
-            end
-            local move = h.MoveDirection * 60
-            if UserInputService:IsKeyDown(Enum.KeyCode.Space) then move += Vector3.new(0, 45, 0) end
-            if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then move -= Vector3.new(0, 45, 0) end
-            flyBV.Velocity = move
-            if flyBG and flyBG.Parent ~= r then
-                flyBG:Destroy()
-                flyBG = Instance.new("BodyGyro")
-                flyBG.MaxTorque = Vector3.new(1e9, 1e9, 1e9)
-                flyBG.P = 1e4
-                flyBG.Parent = r
-            end
-            if flyBG and cam then
-                flyBG.CFrame = CFrame.new(r.Position, r.Position + cam.CFrame.LookVector)
-            end
-        end)
-    else
-        if flyConn then flyConn:Disconnect(); flyConn = nil end
-        if flyBV then flyBV:Destroy(); flyBV = nil end
-        if flyBG then flyBG:Destroy(); flyBG = nil end
-        if hum then hum.PlatformStand = false end
-    end
-end)
-
--- ---------- NOCLIP ----------
-local noclipBtn = makeBtn(grid, "Noclip: OFF", true, false, function(btn)
-    state.noclip = not state.noclip
-    setToggleColor(btn, state.noclip)
-    btn.Text = "Noclip: " .. (state.noclip and "ON" or "OFF")
-
-    if state.noclip then
-        if not noclipConn then
-            noclipConn = RunService.Stepped:Connect(function()
-                local c = LP.Character
-                if c then
-                    for _, p in ipairs(c:GetDescendants()) do
-                        if p:IsA("BasePart") and p.CanCollide then
-                            p.CanCollide = false
-                        end
-                    end
-                end
-            end)
-        end
-    else
-        if noclipConn then noclipConn:Disconnect(); noclipConn = nil end
-        local c = LP.Character
-        if c then
-            for _, p in ipairs(c:GetDescendants()) do
-                if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
-                    p.CanCollide = true
-                end
-            end
-        end
-    end
-end)
-
--- ---------- RESET ----------
-makeBtn(grid, "Reset", false, false, function()
-    local c = LP.Character
-    if c then
-        local h = c:FindFirstChildOfClass("Humanoid")
-        if h then h.Health = 0 end
-    end
-end)
-
--- ---------- SERVER HOP ----------
-makeBtn(grid, "Server Hop", false, false, function()
-    local ok, servers = pcall(function()
-        return HttpService:JSONDecode(game:HttpGet(
-            ("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100"):format(game.PlaceId)
-        ))
-    end)
-    if ok and servers and servers.data then
-        for _, s in ipairs(servers.data) do
-            if s.playing < s.maxPlayers and s.id ~= game.JobId then
-                TeleportService:TeleportToPlaceInstance(game.PlaceId, s.id, LP)
-                return
-            end
-        end
-    end
-    TeleportService:Teleport(game.PlaceId)
-end)
-
--- ---------- TP TOOL ----------
-makeBtn(grid, "TP Tool", false, false, function()
-    runIYCommand("tptool")
-end)
-
--- ============================================================
---  HITBOX SECTION
--- ============================================================
-local HB_PREFIX = "IY_HB_"
-local hitboxList = {}
-
-local function removeHitbox(plrName)
-    local data = hitboxList[plrName]
-    if data then
-        if data.part then pcall(function() data.part:Destroy() end) end
-        if data.conn then pcall(function() data.conn:Disconnect() end) end
-        hitboxList[plrName] = nil
-    end
-end
-
-local function applyHitbox(plr)
-    local char = plr.Character
-    if not char then return end
-    local hrp = char:FindFirstChild("HumanoidRootPart")
-    if not hrp then return end
-    removeHitbox(plr.Name)
-
-    local part = Instance.new("Part")
-    part.Name = HB_PREFIX .. plr.Name
-    part.Size = Vector3.new(1, 1, 1) * state.hitboxSize
-    part.Transparency = 0.5
-    part.Color = Color3.fromRGB(255, 80, 80)
-    part.Material = Enum.Material.Neon
-    part.Anchored = true
-    part.CanCollide = false
-    part.CanQuery = true
-    part.CanTouch = true
-    part.Massless = true
-    part.Parent = workspace
-    part.CFrame = hrp.CFrame
-
-    local conn = RunService.RenderStepped:Connect(function()
-        if not part or not part.Parent then return end
-        local c = plr.Character
-        local r = c and c:FindFirstChild("HumanoidRootPart")
-        if r then part.CFrame = r.CFrame end
-    end)
-
-    hitboxList[plr.Name] = { part = part, conn = conn }
-end
-
-local hbLabel = Instance.new("TextLabel")
-hbLabel.Parent = scroller
-hbLabel.Position = UDim2.new(0, 2, 0, 104)
-hbLabel.Size = UDim2.new(1, -4, 0, 16)
-hbLabel.BackgroundTransparency = 1
-hbLabel.Text = "Hitbox — Select Player:"
-hbLabel.TextColor3 = TEXT_COL
-hbLabel.Font = Enum.Font.GothamMedium
-hbLabel.TextSize = 11
-hbLabel.TextXAlignment = Enum.TextXAlignment.Left
-hbLabel.ZIndex = 15
-
-local playerListFrame = Instance.new("ScrollingFrame")
-playerListFrame.Parent = scroller
-playerListFrame.Position = UDim2.new(0, 0, 0, 122)
-playerListFrame.Size = UDim2.new(1, 0, 0, 76)
-playerListFrame.BackgroundColor3 = SUB_BG
-playerListFrame.BackgroundTransparency = SUB_BG_T
-playerListFrame.BorderSizePixel = 0
-playerListFrame.ScrollBarThickness = 3
-playerListFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
-playerListFrame.ZIndex = 14
-local plc = Instance.new("UICorner"); plc.CornerRadius = UDim.new(0, 8); plc.Parent = playerListFrame
-local plLayout = Instance.new("UIListLayout"); plLayout.Parent = playerListFrame
-plLayout.SortOrder = Enum.SortOrder.Name
-plLayout.Padding = UDim.new(0, 3)
-
-local selectedPlayer = nil
-
-local function refreshPlayerList()
-    for _, ch in ipairs(playerListFrame:GetChildren()) do
-        if ch:IsA("TextButton") then ch:Destroy() end
-    end
-    selectedPlayer = nil
-
-    local names = {}
-    for _, p in ipairs(Players:GetPlayers()) do
-        if p ~= LP then table.insert(names, p) end
-    end
-    table.sort(names, function(a, b) return a.Name:lower() < b.Name:lower() end)
-
-    for _, p in ipairs(names) do
-        local b = Instance.new("TextButton")
-        b.Parent = playerListFrame
-        b.Size = UDim2.new(1, -6, 0, 22)
-        b.BackgroundColor3 = Color3.fromRGB(55, 55, 65)
-        b.BackgroundTransparency = 0.25
-        b.BorderSizePixel = 0
-        b.Text = p.Name
-        b.TextColor3 = TEXT_COL
-        b.Font = Enum.Font.Gotham
-        b.TextSize = 11
-        b.ZIndex = 15
-        b.Active = true
-        local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 6); c.Parent = b
-
-        b.Activated:Connect(function()
-            selectedPlayer = p
-            for _, ch in ipairs(playerListFrame:GetChildren()) do
-                if ch:IsA("TextButton") then
-                    ch.BackgroundColor3 = Color3.fromRGB(55, 55, 65)
-                end
-            end
-            b.BackgroundColor3 = Color3.fromRGB(46, 204, 113)
-        end)
-    end
-    playerListFrame.CanvasSize = UDim2.new(0, 0, 0, #names * 25 + 6)
-end
-
-refreshPlayerList()
-Players.PlayerAdded:Connect(refreshPlayerList)
-Players.PlayerRemoving:Connect(function(p)
-    removeHitbox(p.Name)
-    task.wait(0.2)
-    refreshPlayerList()
-end)
-
-local sizeLabel = Instance.new("TextLabel")
-sizeLabel.Parent = scroller
-sizeLabel.Position = UDim2.new(0, 2, 0, 202)
-sizeLabel.Size = UDim2.new(1, -4, 0, 16)
-sizeLabel.BackgroundTransparency = 1
-sizeLabel.Text = "Hitbox Size & Action:"
-sizeLabel.TextColor3 = TEXT_COL
-sizeLabel.Font = Enum.Font.GothamMedium
-sizeLabel.TextSize = 11
-sizeLabel.TextXAlignment = Enum.TextXAlignment.Left
-sizeLabel.ZIndex = 15
-
-local sizeRow = Instance.new("Frame")
-sizeRow.Parent = scroller
-sizeRow.Position = UDim2.new(0, 0, 0, 220)
-sizeRow.Size = UDim2.new(1, 0, 0, 64)
-sizeRow.BackgroundTransparency = 1
-sizeRow.ZIndex = 14
-
-local sizeGrid = Instance.new("UIGridLayout")
-sizeGrid.Parent = sizeRow
-sizeGrid.CellSize = UDim2.new(0.48, 0, 0, 28)
-sizeGrid.CellPadding = UDim2.new(0.04, 0, 0, 4)
-sizeGrid.SortOrder = Enum.SortOrder.LayoutOrder
-
-local size1000Btn, size2000Btn, applyBtn
-
-size1000Btn = makeBtn(sizeRow, "Size 1000", true, true, function()
-    state.hitboxSize = 1000
-    setToggleColor(size1000Btn, true)
-    setToggleColor(size2000Btn, false)
-end)
-
-size2000Btn = makeBtn(sizeRow, "Size 2000", true, false, function()
-    state.hitboxSize = 2000
-    setToggleColor(size2000Btn, true)
-    setToggleColor(size1000Btn, false)
-end)
-
-applyBtn = makeBtn(sizeRow, "Apply Hitbox", true, false, function(btn)
-    if not selectedPlayer then return end
-    state.hitboxOn = true
-    setToggleColor(btn, true)
-    applyHitbox(selectedPlayer)
-end)
-
-makeBtn(sizeRow, "Cancel", false, false, function()
-    state.hitboxOn = false
-    if applyBtn then setToggleColor(applyBtn, false) end
-    for name, _ in pairs(hitboxList) do
-        removeHitbox(name)
-    end
-end)
-
-local function hookRespawn(plr)
-    plr.CharacterAdded:Connect(function()
-        task.wait(1)
-        if state.hitboxOn then
-            if hitboxList[plr.Name] or selectedPlayer == plr then
-                applyHitbox(plr)
-            end
-        end
-    end)
-end
-for _, p in ipairs(Players:GetPlayers()) do hookRespawn(p) end
-Players.PlayerAdded:Connect(hookRespawn)
 
 -- ============================================================
 --  OPEN / MINIMIZE
@@ -679,7 +492,7 @@ local function openPanel()
     panel.Visible = true
     backdrop.Visible = true
     touchBar.Visible = false
-    refreshPlayerList()
+    cmdBox.Text = currentText
 end
 
 local function minimizePanel()
@@ -708,34 +521,18 @@ bindMinimize(closeBtn)
 bindMinimize(backdrop)
 
 -- ============================================================
---  "C" BUTTON: TOUCH TO OPEN + DRAG TO MOVE
+--  "D" BUTTON: TOUCH TO OPEN + DRAG
 -- ============================================================
-local cDragging = false
-local cMoved = false
-local cStartPos = nil
-local cStartTouch = nil
+local cDragging, cMoved, cStartPos, cStartTouch = false, false, nil, nil
 local lastCOpen = 0
 
-local function tryOpenFromC()
+local function tryOpenFromD()
     local now = tick()
     if now - lastCOpen < 0.4 then return end
     lastCOpen = now
     openPanel()
 end
 
-local function clampCPos(newPos)
-    local viewport = workspace.CurrentCamera.ViewportSize
-    local absX = newPos.X.Offset
-    local absY = newPos.Y.Offset
-    local btnSize = 60
-    local maxX = viewport.X - btnSize
-    local maxY = viewport.Y - btnSize
-    absX = math.clamp(absX, 0, math.max(0, maxX))
-    absY = math.clamp(absY, 0, math.max(0, maxY))
-    return UDim2.new(0, absX, 0, absY)
-end
-
--- Convert initial scale/offset into absolute offset for smooth dragging
 touchBar.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
         cDragging = true
@@ -752,11 +549,10 @@ touchBar.InputChanged:Connect(function(input)
         local delta = Vector2.new(input.Position.X - cStartTouch.X, input.Position.Y - cStartTouch.Y)
         if math.abs(delta.X) > 10 or math.abs(delta.Y) > 10 then
             cMoved = true
-            local target = Vector2.new(cStartPos.X + delta.X, cStartPos.Y + delta.Y)
             local viewport = workspace.CurrentCamera.ViewportSize
-            target = Vector2.new(
-                math.clamp(target.X, 0, math.max(0, viewport.X - 60)),
-                math.clamp(target.Y, 0, math.max(0, viewport.Y - 60))
+            local target = Vector2.new(
+                math.clamp(cStartPos.X + delta.X, 0, math.max(0, viewport.X - 60)),
+                math.clamp(cStartPos.Y + delta.Y, 0, math.max(0, viewport.Y - 60))
             )
             touchBar.Position = UDim2.new(0, target.X, 0, target.Y)
             touchBar.AnchorPoint = Vector2.new(0, 0)
@@ -767,16 +563,15 @@ end)
 touchBar.InputEnded:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
         if cDragging and not cMoved then
-            tryOpenFromC()
+            tryOpenFromD()
         end
         cDragging = false
     end
 end)
 
--- Fallback tap (mouse click / double guarantee)
 touchBar.Activated:Connect(function()
     if not cMoved then
-        tryOpenFromC()
+        tryOpenFromD()
     end
 end)
 
@@ -789,4 +584,4 @@ task.spawn(function()
     openPanel()
 end)
 
-if notify then notify("IY Glass", "Ready! Tap C to open, tap outside to minimize.") end
+if notify then notify("IY Glass", "Keyboard ready! Tap D to open.") end
