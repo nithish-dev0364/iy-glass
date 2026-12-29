@@ -28,7 +28,7 @@ if not IY_LOADED then
 end
 
 -- ============================================================
---  PART 2: GLASS OVERLAY + ON-SCREEN KEYBOARD
+--  PART 2: GLASS OVERLAY + COMPACT KEYBOARD
 -- ============================================================
 local Players          = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -44,8 +44,8 @@ local TEXT_COL       = Color3.fromRGB(245, 245, 250)
 local SUB_BG         = Color3.fromRGB(40, 40, 48)
 local SUB_BG_T       = 0.35
 local KEY_BG         = Color3.fromRGB(58, 58, 68)
-local KEY_BG_T       = 0.15
-local KEY_SPECIAL    = Color3.fromRGB(90, 90, 105)
+local KEY_BG_T       = 0.12
+local KEY_SPECIAL    = Color3.fromRGB(88, 88, 102)
 local ACCENT_ON      = Color3.fromRGB(46, 204, 113)
 local ACCENT_BLUE    = Color3.fromRGB(52, 152, 219)
 
@@ -59,7 +59,7 @@ local function makeGlass(parent, size, pos, radius)
     f.BorderSizePixel = 0
     f.ZIndex = 10
     local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, radius or 14)
+    c.CornerRadius = UDim.new(0, radius or 12)
     c.Parent = f
     local s = Instance.new("UIStroke")
     s.Color = GLASS_STROKE
@@ -78,12 +78,12 @@ local function makeKey(parent, text, bg, textSize, onClick)
     b.Text = text
     b.TextColor3 = TEXT_COL
     b.Font = Enum.Font.GothamMedium
-    b.TextSize = textSize or 14
+    b.TextSize = textSize or 11
     b.AutoButtonColor = true
     b.ZIndex = 16
     b.Active = true
     local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 7)
+    c.CornerRadius = UDim.new(0, 5)
     c.Parent = b
     local s = Instance.new("UIStroke")
     s.Color = GLASS_STROKE
@@ -98,7 +98,6 @@ local function makeKey(parent, text, bg, textSize, onClick)
         last = now
         onClick()
     end
-
     b.Activated:Connect(fire)
     b.InputEnded:Connect(function(i)
         if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -127,14 +126,14 @@ task.spawn(function()
             if v.Parent then v.Parent.Visible = false end
         end
         if (v:IsA("TextButton") or v:IsA("TextLabel")) and v.Text == "IY" then
-            if v.Parent and v.Parent.Name ~= "D_Floating" then
+            if v.Parent and v.Parent.Name ~= "E_Floating" then
                 v.Parent.Visible = false
             end
         end
     end
 end)
 
--- ---------- Backdrop (tap anywhere outside to minimize) ----------
+-- ---------- Backdrop ----------
 local backdrop = Instance.new("TextButton")
 backdrop.Name = "GlassBackdrop"
 backdrop.Parent = sg
@@ -148,20 +147,20 @@ backdrop.ZIndex = 8
 backdrop.Visible = false
 
 -- ============================================================
---  FLOATING "D" BUTTON
+--  FLOATING "E" BUTTON
 -- ============================================================
 local touchBar = Instance.new("TextButton")
-touchBar.Name = "D_Floating"
+touchBar.Name = "E_Floating"
 touchBar.Parent = sg
-touchBar.Size = UDim2.new(0, 60, 0, 60)
-touchBar.Position = UDim2.new(1, -74, 0.5, -30)
+touchBar.Size = UDim2.new(0, 58, 0, 58)
+touchBar.Position = UDim2.new(1, -72, 0.5, -29)
 touchBar.BackgroundColor3 = GLASS_BG
 touchBar.BackgroundTransparency = GLASS_BG_T
 touchBar.BorderSizePixel = 0
-touchBar.Text = "D"
+touchBar.Text = "E"
 touchBar.TextColor3 = TEXT_COL
 touchBar.Font = Enum.Font.GothamBold
-touchBar.TextSize = 26
+touchBar.TextSize = 25
 touchBar.AutoButtonColor = false
 touchBar.Active = true
 touchBar.ZIndex = 50
@@ -177,74 +176,73 @@ tbs.Thickness = 1.5
 tbs.Parent = touchBar
 
 -- ============================================================
---  FULL GLASS PANEL (Keyboard size)
+--  FULL GLASS PANEL — EXACT IY PLACE & SIZE (250 x 220)
 -- ============================================================
-local panel = makeGlass(sg, UDim2.new(0, 340, 0, 420), UDim2.new(0.5, -170, 0.5, -210), 16)
+local panel = makeGlass(sg, UDim2.new(0, 250, 0, 220), UDim2.new(1, -250, 1, -220), 12)
 panel.Visible = false
 panel.Active = false
 panel.ZIndex = 10
 
 local panelTitle = Instance.new("TextLabel")
 panelTitle.Parent = panel
-panelTitle.Size = UDim2.new(1, -40, 0, 24)
-panelTitle.Position = UDim2.new(0, 10, 0, 4)
+panelTitle.Size = UDim2.new(1, -34, 0, 18)
+panelTitle.Position = UDim2.new(0, 8, 0, 2)
 panelTitle.BackgroundTransparency = 1
-panelTitle.Text = "Infinite Yield • Keyboard"
+panelTitle.Text = "Infinite Yield • Glass"
 panelTitle.TextColor3 = TEXT_COL
 panelTitle.Font = Enum.Font.GothamBold
-panelTitle.TextSize = 13
+panelTitle.TextSize = 11
 panelTitle.TextXAlignment = Enum.TextXAlignment.Left
 panelTitle.ZIndex = 12
 
 local closeBtn = Instance.new("TextButton")
 closeBtn.Parent = panel
-closeBtn.Size = UDim2.new(0, 26, 0, 24)
-closeBtn.Position = UDim2.new(1, -30, 0, 4)
+closeBtn.Size = UDim2.new(0, 22, 0, 18)
+closeBtn.Position = UDim2.new(1, -24, 0, 2)
 closeBtn.BackgroundTransparency = 1
 closeBtn.Text = "✕"
 closeBtn.TextColor3 = TEXT_COL
 closeBtn.Font = Enum.Font.GothamBold
-closeBtn.TextSize = 15
+closeBtn.TextSize = 13
 closeBtn.ZIndex = 16
 closeBtn.Active = true
 
--- ============================================================
---  COMMAND BAR (Display + RUN/CLEAR)
--- ============================================================
+-- Command bar (read-only display)
 local cmdBox = Instance.new("TextBox")
 cmdBox.Parent = panel
-cmdBox.Size = UDim2.new(1, -80, 0, 32)
-cmdBox.Position = UDim2.new(0, 10, 0, 32)
+cmdBox.Size = UDim2.new(1, -70, 0, 24)
+cmdBox.Position = UDim2.new(0, 8, 0, 22)
 cmdBox.BackgroundColor3 = SUB_BG
 cmdBox.BackgroundTransparency = SUB_BG_T
 cmdBox.BorderSizePixel = 0
-cmdBox.PlaceholderText = "Tap keyboard below..."
+cmdBox.PlaceholderText = "Command Bar..."
 cmdBox.PlaceholderColor3 = Color3.fromRGB(180, 180, 190)
 cmdBox.Text = ""
 cmdBox.TextColor3 = TEXT_COL
 cmdBox.Font = Enum.Font.Gotham
-cmdBox.TextSize = 14
+cmdBox.TextSize = 11
 cmdBox.ClearTextOnFocus = false
 cmdBox.TextEditable = false
 cmdBox.Active = false
 cmdBox.ZIndex = 15
-local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 8); cc.Parent = cmdBox
+local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 7); cc.Parent = cmdBox
 local cs = Instance.new("UIStroke"); cs.Color = GLASS_STROKE; cs.Transparency = 0.85; cs.Parent = cmdBox
 
+-- RUN button
 local runBtn = Instance.new("TextButton")
 runBtn.Parent = panel
-runBtn.Size = UDim2.new(0, 60, 0, 32)
-runBtn.Position = UDim2.new(1, -70, 0, 32)
+runBtn.Size = UDim2.new(0, 54, 0, 24)
+runBtn.Position = UDim2.new(1, -62, 0, 22)
 runBtn.BackgroundColor3 = ACCENT_ON
 runBtn.BackgroundTransparency = 0.2
 runBtn.BorderSizePixel = 0
 runBtn.Text = "RUN"
 runBtn.TextColor3 = TEXT_COL
 runBtn.Font = Enum.Font.GothamBold
-runBtn.TextSize = 13
+runBtn.TextSize = 11
 runBtn.ZIndex = 16
 runBtn.Active = true
-local rbc = Instance.new("UICorner"); rbc.CornerRadius = UDim.new(0, 8); rbc.Parent = runBtn
+local rbc = Instance.new("UICorner"); rbc.CornerRadius = UDim.new(0, 7); rbc.Parent = runBtn
 local rbs = Instance.new("UIStroke"); rbs.Color = GLASS_STROKE; rbs.Transparency = 0.85; rbs.Parent = runBtn
 
 -- ============================================================
@@ -267,13 +265,11 @@ end
 local function runIYCommand(str)
     str = tostring(str):gsub("^%s+", ""):gsub("%s+$", "")
     if str == "" then return end
-
     local fn = (getgenv and getgenv().execCmd) or execCmd
     if type(fn) == "function" then
         local ok = pcall(fn, str)
         if ok then return end
     end
-
     local orig = getOriginalIYCmdbar()
     if orig then
         orig.Text = str
@@ -283,34 +279,33 @@ local function runIYCommand(str)
         task.wait(0.05)
         if orig.Text == str then orig.Text = "" end
     else
-        warn("[IY Glass] execCmd not found & original Cmdbar missing.")
+        warn("[IY Glass] execCmd not found.")
     end
 end
 
 -- ============================================================
---  ON-SCREEN KEYBOARD (Google Gboard style)
+--  COMPACT KEYBOARD (fits inside 250x220 panel)
 -- ============================================================
 local keyboardFrame = Instance.new("Frame")
 keyboardFrame.Parent = panel
-keyboardFrame.Position = UDim2.new(0, 8, 0, 72)
-keyboardFrame.Size = UDim2.new(1, -16, 1, -80)
+keyboardFrame.Position = UDim2.new(0, 6, 0, 50)
+keyboardFrame.Size = UDim2.new(1, -12, 0, 164)
 keyboardFrame.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
 keyboardFrame.BackgroundTransparency = 0.25
 keyboardFrame.BorderSizePixel = 0
 keyboardFrame.ZIndex = 14
-local kfc = Instance.new("UICorner"); kfc.CornerRadius = UDim.new(0, 12); kfc.Parent = keyboardFrame
+local kfc = Instance.new("UICorner"); kfc.CornerRadius = UDim.new(0, 10); kfc.Parent = keyboardFrame
 local kfs = Instance.new("UIStroke"); kfs.Color = GLASS_STROKE; kfs.Transparency = 0.88; kfs.Parent = keyboardFrame
 
 local currentText = ""
 local caps = false
 local numsMode = false
 
-local rows = {}
 local function createRow(y, height)
     local r = Instance.new("Frame")
     r.Parent = keyboardFrame
-    r.Position = UDim2.new(0, 6, 0, y)
-    r.Size = UDim2.new(1, -12, 0, height)
+    r.Position = UDim2.new(0, 4, 0, y)
+    r.Size = UDim2.new(1, -8, 0, height)
     r.BackgroundTransparency = 1
     r.ZIndex = 15
     local l = Instance.new("UIListLayout")
@@ -318,22 +313,27 @@ local function createRow(y, height)
     l.FillDirection = Enum.FillDirection.Horizontal
     l.HorizontalAlignment = Enum.HorizontalAlignment.Center
     l.VerticalAlignment = Enum.VerticalAlignment.Center
-    l.Padding = UDim.new(0, 4)
+    l.Padding = UDim.new(0, 3)
     l.SortOrder = Enum.SortOrder.LayoutOrder
     return r
 end
 
-local row1 = createRow(8, 54)
-local row2 = createRow(70, 54)
-local row3 = createRow(132, 54)
-local row4 = createRow(194, 54)
+local row1 = createRow(6, 42)
+local row2 = createRow(52, 42)
+local row3 = createRow(98, 42)
+local row4 = createRow(142, 40)
 
-local function addCharKey(row, char, isUpper)
-    local b = makeKey(row, isUpper and char:upper() or char, KEY_BG, 16, function()
+local function keyW(nKeys, padding)
+    local avail = 226 - (nKeys - 1) * padding
+    return math.floor(avail / nKeys)
+end
+
+local function addCharKey(row, char, isUpper, width)
+    local b = makeKey(row, isUpper and char:upper() or char, KEY_BG, 12, function()
         currentText = currentText .. (isUpper and char:upper() or char)
         cmdBox.Text = currentText
     end)
-    b.Size = UDim2.new(0, 28, 0, 46)
+    b.Size = UDim2.new(0, width, 0, 38)
     return b
 end
 
@@ -345,132 +345,98 @@ local function rebuildKeyboard()
     end
 
     if numsMode then
-        local r1Chars = {"1","2","3","4","5","6","7","8","9","0"}
-        local r2Chars = {"-","/",":",";","(",")","$","&","@","\""}
-        local r3Chars = {".",",","?","!","'","#","%","*","+","="}
-        for _, c in ipairs(r1Chars) do addCharKey(row1, c, false) end
-        for _, c in ipairs(r2Chars) do addCharKey(row2, c, false) end
-        for _, c in ipairs(r3Chars) do addCharKey(row3, c, false) end
+        local r1 = {"1","2","3","4","5","6","7","8","9","0"}
+        local r2 = {"-","/",":",";","(",")","$","&","@","\""}
+        local r3 = {"+","=","%","*","?","!","#","_"}
+        local w1 = keyW(#r1, 3)
+        local w2 = keyW(#r2, 3)
+        local w3 = keyW(#r3 + 2, 3)
+        for _, c in ipairs(r1) do addCharKey(row1, c, false, w1) end
+        for _, c in ipairs(r2) do addCharKey(row2, c, false, w2) end
 
-        local abcBtn = makeKey(row4, "ABC", KEY_SPECIAL, 14, function()
-            numsMode = false
-            rebuildKeyboard()
+        local abcBtn = makeKey(row3, "ABC", KEY_SPECIAL, 10, function()
+            numsMode = false; rebuildKeyboard()
         end)
-        abcBtn.Size = UDim2.new(0, 50, 0, 46)
+        abcBtn.Size = UDim2.new(0, 30, 0, 38)
+        abcBtn.LayoutOrder = 0
+        for i, c in ipairs(r3) do addCharKey(row3, c, false, w3) end
 
-        local commaBtn = makeKey(row4, ",", KEY_BG, 18, function()
-            currentText = currentText .. ","
-            cmdBox.Text = currentText
-        end)
-        commaBtn.Size = UDim2.new(0, 28, 0, 46)
-
-        local spaceBtn = makeKey(row4, "space", KEY_BG, 14, function()
+        local spaceBtn = makeKey(row4, "space", KEY_BG, 11, function()
             currentText = currentText .. " "
             cmdBox.Text = currentText
         end)
-        spaceBtn.Size = UDim2.new(0, 120, 0, 46)
+        spaceBtn.Size = UDim2.new(0, 150, 0, 36)
 
-        local dotBtn = makeKey(row4, ".", KEY_BG, 18, function()
-            currentText = currentText .. "."
-            cmdBox.Text = currentText
-        end)
-        dotBtn.Size = UDim2.new(0, 28, 0, 46)
-
-        local enterBtn = makeKey(row4, "ENTER", ACCENT_ON, 13, function()
+        local enterBtn = makeKey(row4, "ENTER", ACCENT_ON, 11, function()
             if currentText ~= "" then
                 runIYCommand(currentText)
-                currentText = ""
-                cmdBox.Text = ""
+                currentText = ""; cmdBox.Text = ""
             end
         end)
-        enterBtn.Size = UDim2.new(0, 60, 0, 46)
-
-        local bsBtn = makeKey(row3, "⌫", KEY_SPECIAL, 18, function()
-            currentText = currentText:sub(1, -2)
-            cmdBox.Text = currentText
-        end)
-        bsBtn.Size = UDim2.new(0, 50, 0, 46)
+        enterBtn.Size = UDim2.new(0, 70, 0, 36)
     else
-        local r1Chars = {"q","w","e","r","t","y","u","i","o","p"}
-        local r2Chars = {"a","s","d","f","g","h","j","k","l"}
-        local r3Chars = {"z","x","c","v","b","n","m"}
+        local r1 = {"q","w","e","r","t","y","u","i","o","p"}
+        local r2 = {"a","s","d","f","g","h","j","k","l"}
+        local r3 = {"z","x","c","v","b","n","m"}
 
-        for _, c in ipairs(r1Chars) do addCharKey(row1, c, caps) end
-        for _, c in ipairs(r2Chars) do addCharKey(row2, c, caps) end
-        for _, c in ipairs(r3Chars) do addCharKey(row3, c, caps) end
+        local w1 = keyW(#r1, 3)
+        local w2 = keyW(#r2, 3)
+        local w3 = keyW(#r3 + 2, 3)
 
-        local shiftBtn = makeKey(row3, "⇧", KEY_SPECIAL, 18, function()
-            caps = not caps
-            rebuildKeyboard()
+        for _, c in ipairs(r1) do addCharKey(row1, c, caps, w1) end
+        for _, c in ipairs(r2) do addCharKey(row2, c, caps, w2) end
+
+        local shiftBtn = makeKey(row3, "⇧", KEY_SPECIAL, 13, function()
+            caps = not caps; rebuildKeyboard()
         end)
-        shiftBtn.Size = UDim2.new(0, 50, 0, 46)
+        shiftBtn.Size = UDim2.new(0, 30, 0, 38)
         shiftBtn.LayoutOrder = -1
 
-        local bsBtn = makeKey(row3, "⌫", KEY_SPECIAL, 18, function()
+        for _, c in ipairs(r3) do addCharKey(row3, c, caps, w3) end
+
+        local bsBtn = makeKey(row3, "⌫", KEY_SPECIAL, 13, function()
             currentText = currentText:sub(1, -2)
             cmdBox.Text = currentText
         end)
-        bsBtn.Size = UDim2.new(0, 50, 0, 46)
+        bsBtn.Size = UDim2.new(0, 30, 0, 38)
         bsBtn.LayoutOrder = 99
 
-        local numBtn = makeKey(row4, "?123", KEY_SPECIAL, 14, function()
-            numsMode = true
-            rebuildKeyboard()
+        local numBtn = makeKey(row4, "?123", KEY_SPECIAL, 11, function()
+            numsMode = true; rebuildKeyboard()
         end)
-        numBtn.Size = UDim2.new(0, 50, 0, 46)
+        numBtn.Size = UDim2.new(0, 38, 0, 36)
 
-        local commaBtn = makeKey(row4, ",", KEY_BG, 18, function()
+        local commaBtn = makeKey(row4, ",", KEY_BG, 13, function()
             currentText = currentText .. ","
             cmdBox.Text = currentText
         end)
-        commaBtn.Size = UDim2.new(0, 28, 0, 46)
+        commaBtn.Size = UDim2.new(0, 26, 0, 36)
 
-        local spaceBtn = makeKey(row4, "space", KEY_BG, 14, function()
+        local spaceBtn = makeKey(row4, "space", KEY_BG, 11, function()
             currentText = currentText .. " "
             cmdBox.Text = currentText
         end)
-        spaceBtn.Size = UDim2.new(0, 120, 0, 46)
+        spaceBtn.Size = UDim2.new(0, 92, 0, 36)
 
-        local dotBtn = makeKey(row4, ".", KEY_BG, 18, function()
+        local dotBtn = makeKey(row4, ".", KEY_BG, 13, function()
             currentText = currentText .. "."
             cmdBox.Text = currentText
         end)
-        dotBtn.Size = UDim2.new(0, 28, 0, 46)
+        dotBtn.Size = UDim2.new(0, 26, 0, 36)
 
-        local enterBtn = makeKey(row4, "ENTER", ACCENT_ON, 13, function()
+        local enterBtn = makeKey(row4, "ENTER", ACCENT_ON, 11, function()
             if currentText ~= "" then
                 runIYCommand(currentText)
-                currentText = ""
-                cmdBox.Text = ""
+                currentText = ""; cmdBox.Text = ""
             end
         end)
-        enterBtn.Size = UDim2.new(0, 60, 0, 46)
+        enterBtn.Size = UDim2.new(0, 48, 0, 36)
     end
 end
 
 rebuildKeyboard()
 
--- Clear button
-local clearBtn = Instance.new("TextButton")
-clearBtn.Parent = panel
-clearBtn.Size = UDim2.new(0, 44, 0, 20)
-clearBtn.Position = UDim2.new(1, -104, 0, 38)
-clearBtn.BackgroundColor3 = ACCENT_BLUE
-clearBtn.BackgroundTransparency = 0.3
-clearBtn.BorderSizePixel = 0
-clearBtn.Text = "CLR"
-clearBtn.TextColor3 = TEXT_COL
-clearBtn.Font = Enum.Font.GothamBold
-clearBtn.TextSize = 10
-clearBtn.ZIndex = 16
-clearBtn.Active = true
-local cbc = Instance.new("UICorner"); cbc.CornerRadius = UDim.new(0, 6); cbc.Parent = clearBtn
-
-clearBtn.Activated:Connect(function()
-    currentText = ""
-    cmdBox.Text = ""
-end)
-
+-- RUN button
 local function runNow()
     if currentText ~= "" then
         runIYCommand(currentText)
@@ -521,12 +487,12 @@ bindMinimize(closeBtn)
 bindMinimize(backdrop)
 
 -- ============================================================
---  "D" BUTTON: TOUCH TO OPEN + DRAG
+--  "E" BUTTON: TOUCH TO OPEN + DRAG
 -- ============================================================
 local cDragging, cMoved, cStartPos, cStartTouch = false, false, nil, nil
 local lastCOpen = 0
 
-local function tryOpenFromD()
+local function tryOpenFromE()
     local now = tick()
     if now - lastCOpen < 0.4 then return end
     lastCOpen = now
@@ -551,8 +517,8 @@ touchBar.InputChanged:Connect(function(input)
             cMoved = true
             local viewport = workspace.CurrentCamera.ViewportSize
             local target = Vector2.new(
-                math.clamp(cStartPos.X + delta.X, 0, math.max(0, viewport.X - 60)),
-                math.clamp(cStartPos.Y + delta.Y, 0, math.max(0, viewport.Y - 60))
+                math.clamp(cStartPos.X + delta.X, 0, math.max(0, viewport.X - 58)),
+                math.clamp(cStartPos.Y + delta.Y, 0, math.max(0, viewport.Y - 58))
             )
             touchBar.Position = UDim2.new(0, target.X, 0, target.Y)
             touchBar.AnchorPoint = Vector2.new(0, 0)
@@ -563,7 +529,7 @@ end)
 touchBar.InputEnded:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
         if cDragging and not cMoved then
-            tryOpenFromD()
+            tryOpenFromE()
         end
         cDragging = false
     end
@@ -571,7 +537,7 @@ end)
 
 touchBar.Activated:Connect(function()
     if not cMoved then
-        tryOpenFromD()
+        tryOpenFromE()
     end
 end)
 
@@ -584,4 +550,4 @@ task.spawn(function()
     openPanel()
 end)
 
-if notify then notify("IY Glass", "Keyboard ready! Tap D to open.") end
+if notify then notify("IY Glass", "Ready! Tap E to open keyboard.") end
