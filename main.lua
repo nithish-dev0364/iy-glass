@@ -46,9 +46,9 @@ local function makeGlass(parent, size, pos, radius)
     f.BackgroundColor3 = GLASS_BG
     f.BackgroundTransparency = GLASS_BG_T
     f.BorderSizePixel = 0
-    f.ZIndex = 20
+    f.ZIndex = 10
     local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, radius or 18)
+    c.CornerRadius = UDim.new(0, radius or 14)
     c.Parent = f
     local s = Instance.new("UIStroke")
     s.Color = GLASS_STROKE
@@ -63,17 +63,17 @@ local function makeBtn(parent, text, size, onClick)
     b.Parent = parent
     b.Size = size
     b.BackgroundColor3 = ACCENT_OFF
-    b.BackgroundTransparency = 0.15
+    b.BackgroundTransparency = 0.12
     b.BorderSizePixel = 0
     b.Text = text
     b.TextColor3 = TEXT_COL
     b.Font = Enum.Font.GothamMedium
-    b.TextSize = 13
+    b.TextSize = 12
     b.AutoButtonColor = true
-    b.ZIndex = 22
+    b.ZIndex = 15
     b.Active = true
     local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 14)
+    c.CornerRadius = UDim.new(0, 10)
     c.Parent = b
     local s = Instance.new("UIStroke")
     s.Color = GLASS_STROKE
@@ -94,14 +94,15 @@ sg.Name = "IY_GlassOverlay"
 sg.ResetOnSpawn = false
 sg.DisplayOrder = 2147483647
 sg.IgnoreGuiInset = true
+sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 pcall(function()
     if gethui then sg.Parent = gethui() else sg.Parent = CoreGui end
 end)
 
 -- ============================================================
---  FLOATING "B" BUTTON (Frame + Label)
+--  FLOATING "B" BUTTON
 -- ============================================================
-local touchBar = makeGlass(sg, UDim2.new(0, 64, 0, 64), UDim2.new(1, -84, 0.35, -32), 32)
+local touchBar = makeGlass(sg, UDim2.new(0, 60, 0, 60), UDim2.new(1, -74, 0.5, -30), 30)
 touchBar.Name = "B_Floating"
 touchBar.Active = false
 touchBar.ZIndex = 50
@@ -113,7 +114,7 @@ local barIcon = Instance.new("TextLabel")
 barIcon.Parent = touchBar
 barIcon.Size = UDim2.fromScale(1, 1)
 barIcon.BackgroundTransparency = 1
-barIcon.Text = "B"                  -- Changed to "B"
+barIcon.Text = "B"
 barIcon.TextColor3 = TEXT_COL
 barIcon.Font = Enum.Font.GothamBold
 barIcon.TextSize = 26
@@ -121,35 +122,35 @@ barIcon.ZIndex = 51
 barIcon.Active = false
 
 -- ============================================================
---  FULL GLASS PANEL
+--  FULL GLASS PANEL — EXACT IY SIZE & POSITION (250 x 220)
 -- ============================================================
-local panel = makeGlass(sg, UDim2.new(0, 330, 0, 560), UDim2.new(0.5, -165, 0.5, -280), 22)
+local panel = makeGlass(sg, UDim2.new(0, 250, 0, 220), UDim2.new(1, -250, 1, -220), 12)
 panel.Visible = false
-panel.Active = true
-panel.ZIndex = 30
+panel.Active = false
+panel.ZIndex = 10
 
 local panelTitle = Instance.new("TextLabel")
 panelTitle.Parent = panel
-panelTitle.Size = UDim2.new(1, -50, 0, 34)
-panelTitle.Position = UDim2.new(0, 12, 0, 6)
+panelTitle.Size = UDim2.new(1, -34, 0, 20)
+panelTitle.Position = UDim2.new(0, 8, 0, 2)
 panelTitle.BackgroundTransparency = 1
 panelTitle.Text = "Infinite Yield • Glass"
 panelTitle.TextColor3 = TEXT_COL
 panelTitle.Font = Enum.Font.GothamBold
-panelTitle.TextSize = 16
+panelTitle.TextSize = 12
 panelTitle.TextXAlignment = Enum.TextXAlignment.Left
-panelTitle.ZIndex = 32
+panelTitle.ZIndex = 12
 
 local closeBtn = Instance.new("TextButton")
 closeBtn.Parent = panel
-closeBtn.Size = UDim2.new(0, 34, 0, 30)
-closeBtn.Position = UDim2.new(1, -42, 0, 6)
+closeBtn.Size = UDim2.new(0, 24, 0, 20)
+closeBtn.Position = UDim2.new(1, -26, 0, 2)
 closeBtn.BackgroundTransparency = 1
 closeBtn.Text = "✕"
 closeBtn.TextColor3 = TEXT_COL
 closeBtn.Font = Enum.Font.GothamBold
-closeBtn.TextSize = 18
-closeBtn.ZIndex = 35
+closeBtn.TextSize = 14
+closeBtn.ZIndex = 15
 closeBtn.Active = true
 closeBtn.MouseButton1Click:Connect(function()
     panel.Visible = false
@@ -159,21 +160,21 @@ end)
 -- Command bar
 local cmdBox = Instance.new("TextBox")
 cmdBox.Parent = panel
-cmdBox.Size = UDim2.new(1, -24, 0, 38)
-cmdBox.Position = UDim2.new(0, 12, 0, 44)
+cmdBox.Size = UDim2.new(1, -16, 0, 26)
+cmdBox.Position = UDim2.new(0, 8, 0, 24)
 cmdBox.BackgroundColor3 = SUB_BG
 cmdBox.BackgroundTransparency = SUB_BG_T
 cmdBox.BorderSizePixel = 0
-cmdBox.PlaceholderText = "Command Bar (tap to type...)"
+cmdBox.PlaceholderText = "Command Bar..."
 cmdBox.PlaceholderColor3 = Color3.fromRGB(180, 180, 190)
 cmdBox.Text = ""
 cmdBox.TextColor3 = TEXT_COL
 cmdBox.Font = Enum.Font.Gotham
-cmdBox.TextSize = 14
+cmdBox.TextSize = 12
 cmdBox.ClearTextOnFocus = false
-cmdBox.ZIndex = 32
+cmdBox.ZIndex = 15
 cmdBox.Active = true
-local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 12); cc.Parent = cmdBox
+local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 8); cc.Parent = cmdBox
 local cs = Instance.new("UIStroke"); cs.Color = GLASS_STROKE; cs.Transparency = 0.85; cs.Parent = cmdBox
 
 cmdBox.FocusLost:Connect(function(enter)
@@ -183,25 +184,39 @@ cmdBox.FocusLost:Connect(function(enter)
     end
 end)
 
--- Grid buttons
-local grid = Instance.new("Frame")
-grid.Parent = panel
-grid.Position = UDim2.new(0, 12, 0, 92)
-grid.Size = UDim2.new(1, -24, 0, 300)
-grid.BackgroundTransparency = 1
-grid.ZIndex = 31
-
-local gridLayout = Instance.new("UIGridLayout")
-gridLayout.Parent = grid
-gridLayout.CellSize = UDim2.new(0, 96, 0, 44)
-gridLayout.CellPadding = UDim2.new(0, 8, 0, 8)
-gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+-- Scrolling content inside 250x220 panel
+local scroller = Instance.new("ScrollingFrame")
+scroller.Parent = panel
+scroller.Position = UDim2.new(0, 6, 0, 54)
+scroller.Size = UDim2.new(1, -12, 1, -60)
+scroller.BackgroundTransparency = 1
+scroller.BorderSizePixel = 0
+scroller.ScrollBarThickness = 4
+scroller.ScrollBarImageColor3 = Color3.fromRGB(120, 120, 130)
+scroller.CanvasSize = UDim2.new(0, 0, 0, 270)
+scroller.ZIndex = 12
+scroller.Active = true
+scroller.ScrollingEnabled = true
 
 local state = { fly = false, noclip = false, hitboxOn = false, hitboxSize = 1000 }
 local flyBV, flyBG, flyConn, noclipConn
 
+-- Grid for main feature buttons (2 columns)
+local grid = Instance.new("Frame")
+grid.Parent = scroller
+grid.Position = UDim2.new(0, 0, 0, 0)
+grid.Size = UDim2.new(1, 0, 0, 74)
+grid.BackgroundTransparency = 1
+grid.ZIndex = 14
+
+local gridLayout = Instance.new("UIGridLayout")
+gridLayout.Parent = grid
+gridLayout.CellSize = UDim2.new(0.48, 0, 0, 32)
+gridLayout.CellPadding = UDim2.new(0.04, 0, 0, 6)
+gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
 -- FLY
-local flyBtn = makeBtn(grid, "Fly: OFF", UDim2.new(0, 96, 0, 44), function()
+local flyBtn = makeBtn(grid, "Fly: OFF", UDim2.new(0, 110, 0, 32), function()
     state.fly = not state.fly
     setToggle(flyBtn, state.fly)
     flyBtn.Text = "Fly: " .. (state.fly and "ON" or "OFF")
@@ -236,7 +251,7 @@ local flyBtn = makeBtn(grid, "Fly: OFF", UDim2.new(0, 96, 0, 44), function()
 end)
 
 -- NOCLIP
-local noclipBtn = makeBtn(grid, "Noclip: OFF", UDim2.new(0, 96, 0, 44), function()
+local noclipBtn = makeBtn(grid, "Noclip: OFF", UDim2.new(0, 110, 0, 32), function()
     state.noclip = not state.noclip
     setToggle(noclipBtn, state.noclip)
     noclipBtn.Text = "Noclip: " .. (state.noclip and "ON" or "OFF")
@@ -254,7 +269,8 @@ local noclipBtn = makeBtn(grid, "Noclip: OFF", UDim2.new(0, 96, 0, 44), function
     end
 end)
 
-makeBtn(grid, "Reset", UDim2.new(0, 96, 0, 44), function()
+-- RESET
+makeBtn(grid, "Reset", UDim2.new(0, 110, 0, 32), function()
     local c = LP.Character
     if c then
         local h = c:FindFirstChildOfClass("Humanoid")
@@ -262,7 +278,8 @@ makeBtn(grid, "Reset", UDim2.new(0, 96, 0, 44), function()
     end
 end)
 
-makeBtn(grid, "Server Hop", UDim2.new(0, 96, 0, 44), function()
+-- SERVER HOP
+makeBtn(grid, "Server Hop", UDim2.new(0, 110, 0, 32), function()
     local ok, servers = pcall(function()
         return HttpService:JSONDecode(game:HttpGet(
             ("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100"):format(game.PlaceId)
@@ -279,7 +296,8 @@ makeBtn(grid, "Server Hop", UDim2.new(0, 96, 0, 44), function()
     TeleportService:Teleport(game.PlaceId)
 end)
 
-makeBtn(grid, "TP Tool", UDim2.new(0, 96, 0, 44), function()
+-- TP TOOL
+makeBtn(grid, "TP Tool", UDim2.new(0, 110, 0, 32), function()
     if execCmd then pcall(execCmd, "tptool") end
 end)
 
@@ -329,21 +347,21 @@ local function applyHitbox(plr)
     hitboxList[plr.Name] = { part = part, conn = conn }
 end
 
--- Player list
+-- Player list inside scroller
 local playerListFrame = Instance.new("ScrollingFrame")
-playerListFrame.Parent = panel
-playerListFrame.Position = UDim2.new(0, 12, 0, 400)
-playerListFrame.Size = UDim2.new(1, -24, 0, 100)
+playerListFrame.Parent = scroller
+playerListFrame.Position = UDim2.new(0, 0, 0, 80)
+playerListFrame.Size = UDim2.new(1, 0, 0, 90)
 playerListFrame.BackgroundColor3 = SUB_BG
 playerListFrame.BackgroundTransparency = SUB_BG_T
 playerListFrame.BorderSizePixel = 0
-playerListFrame.ScrollBarThickness = 6
+playerListFrame.ScrollBarThickness = 3
 playerListFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
-playerListFrame.ZIndex = 31
-local plc = Instance.new("UICorner"); plc.CornerRadius = UDim.new(0, 12); plc.Parent = playerListFrame
+playerListFrame.ZIndex = 14
+local plc = Instance.new("UICorner"); plc.CornerRadius = UDim.new(0, 8); plc.Parent = playerListFrame
 local plLayout = Instance.new("UIListLayout"); plLayout.Parent = playerListFrame
 plLayout.SortOrder = Enum.SortOrder.Name
-plLayout.Padding = UDim.new(0, 4)
+plLayout.Padding = UDim.new(0, 3)
 
 local selectedPlayer = nil
 
@@ -362,17 +380,17 @@ local function refreshPlayerList()
     for _, p in ipairs(names) do
         local b = Instance.new("TextButton")
         b.Parent = playerListFrame
-        b.Size = UDim2.new(1, -8, 0, 26)
+        b.Size = UDim2.new(1, -6, 0, 24)
         b.BackgroundColor3 = Color3.fromRGB(55, 55, 65)
         b.BackgroundTransparency = 0.25
         b.BorderSizePixel = 0
         b.Text = p.Name
         b.TextColor3 = TEXT_COL
         b.Font = Enum.Font.Gotham
-        b.TextSize = 13
-        b.ZIndex = 32
+        b.TextSize = 12
+        b.ZIndex = 15
         b.Active = true
-        local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = b
+        local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 6); c.Parent = b
 
         b.MouseButton1Click:Connect(function()
             selectedPlayer = p
@@ -384,7 +402,7 @@ local function refreshPlayerList()
             b.BackgroundColor3 = Color3.fromRGB(80, 120, 200)
         end)
     end
-    playerListFrame.CanvasSize = UDim2.new(0, 0, 0, #names * 30 + 8)
+    playerListFrame.CanvasSize = UDim2.new(0, 0, 0, #names * 27 + 6)
 end
 
 refreshPlayerList()
@@ -395,33 +413,34 @@ Players.PlayerRemoving:Connect(function(p)
     refreshPlayerList()
 end)
 
--- Hitbox controls
+-- Hitbox controls row
 local sizeRow = Instance.new("Frame")
-sizeRow.Parent = panel
-sizeRow.Position = UDim2.new(0, 12, 0, 508)
-sizeRow.Size = UDim2.new(1, -24, 0, 40)
+sizeRow.Parent = scroller
+sizeRow.Position = UDim2.new(0, 0, 0, 176)
+sizeRow.Size = UDim2.new(1, 0, 0, 72)
 sizeRow.BackgroundTransparency = 1
-sizeRow.ZIndex = 31
-local sizeLayout = Instance.new("UIListLayout")
-sizeLayout.Parent = sizeRow
-sizeLayout.FillDirection = Enum.FillDirection.Horizontal
-sizeLayout.Padding = UDim.new(0, 6)
-sizeLayout.SortOrder = Enum.SortOrder.LayoutOrder
+sizeRow.ZIndex = 14
+
+local sizeGrid = Instance.new("UIGridLayout")
+sizeGrid.Parent = sizeRow
+sizeGrid.CellSize = UDim2.new(0.48, 0, 0, 30)
+sizeGrid.CellPadding = UDim2.new(0.04, 0, 0, 6)
+sizeGrid.SortOrder = Enum.SortOrder.LayoutOrder
 
 local function makeSmallBtn(text, cb)
     local b = Instance.new("TextButton")
     b.Parent = sizeRow
-    b.Size = UDim2.new(0, 70, 0, 36)
+    b.Size = UDim2.new(0, 110, 0, 30)
     b.BackgroundColor3 = ACCENT_OFF
-    b.BackgroundTransparency = 0.15
+    b.BackgroundTransparency = 0.12
     b.BorderSizePixel = 0
     b.Text = text
     b.TextColor3 = TEXT_COL
     b.Font = Enum.Font.GothamMedium
-    b.TextSize = 12
-    b.ZIndex = 32
+    b.TextSize = 11
+    b.ZIndex = 15
     b.Active = true
-    local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 10); c.Parent = b
+    local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = b
     b.MouseButton1Click:Connect(cb)
     return b
 end
@@ -454,7 +473,7 @@ local cancelBtn = makeSmallBtn("Cancel", function()
     end
 end)
 
--- auto reapply
+-- auto reapply on respawn
 local function hookRespawn(plr)
     plr.CharacterAdded:Connect(function()
         task.wait(1)
@@ -473,7 +492,7 @@ Players.PlayerAdded:Connect(hookRespawn)
 -- ============================================================
 local function openPanel()
     panel.Visible = true
-    panel.ZIndex = 30
+    panel.ZIndex = 10
     touchBar.Visible = false
     refreshPlayerList()
 end
@@ -485,15 +504,8 @@ end
 
 closeBtn.MouseButton1Click:Connect(closePanel)
 
-panel.InputBegan:Connect(function(i)
-    if (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1)
-        and i.Target == panel then
-        closePanel()
-    end
-end)
-
 -- ============================================================
---  🔥 UNIVERSAL TOUCH DETECT FOR "B" BUTTON
+--  UNIVERSAL TOUCH DETECT FOR "B" BUTTON
 -- ============================================================
 local function isPointInsideB(pos)
     if not touchBar.Visible then return false end
@@ -506,8 +518,7 @@ end
 local lastTouch = 0
 UserInputService.InputBegan:Connect(function(input, gp)
     if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-        local pos = input.Position
-        if isPointInsideB(pos) then
+        if isPointInsideB(input.Position) then
             local now = tick()
             if now - lastTouch > 0.4 then
                 lastTouch = now
@@ -517,7 +528,7 @@ UserInputService.InputBegan:Connect(function(input, gp)
     end
 end)
 
--- Drag support for "B" button
+-- Drag support for B
 local dragging, dragStart, startPos
 touchBar.InputBegan:Connect(function(i)
     if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
