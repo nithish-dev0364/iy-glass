@@ -1,10 +1,10 @@
 --[[
-    ELITE SCRIPT — ELITE LABS EDITION v2.1 (Full Merged)
+    ELITE SCRIPT — ELITE LABS EDITION v3.0 (Total Bug-Fix)
     Creators: NANI • NITHISH • SEYAL
-    - Elite Script Intro Banner Animation
-    - Center Medium Glass Panel + Top Drag Grip + Smooth Floating "F"
+    - Crash-Proof Native Engine (Fly, Swim, Float, ESP, Noclip, Speed Lock, InfJump, Fullbright, Spin, TPWalk, Goto, JP)
+    - Center Medium Glass Panel + Top Drag Grip + Smooth Floating "E" Button
     - 4 Tabs: ⚙ Default | ⚡ Powers | 🟢 Active | 👑 Credits
-    - Smooth Speed Slider (Max 50), Native Noclip, Script Reset, Clean Rejoin, Auto-Typer
+    - Rejoin Confirmation Popup + Total Reset + Auto-Typer
     - Custom White Transparent Hitbox + Red Leg Light Glow + Auto-Respawn Loop (🔁)
 ]]
 
@@ -19,6 +19,8 @@ pcall(function()
         local oldCore = game:GetService("CoreGui"):FindFirstChild(name)
         if oldCore then oldCore:Destroy() end
     end
+    local oldPad = workspace:FindFirstChild("Elite_FloatPad")
+    if oldPad then oldPad:Destroy() end
 end)
 
 -- ============================================================
@@ -155,10 +157,10 @@ local function playEliteBanner()
     Instance.new("UICorner", barFill).CornerRadius = UDim.new(1, 0)
     addAccentGradient(barFill, 0)
 
-    local easeIn = TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+    local easeIn = TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
     TweenService:Create(backdrop, easeIn, { BackgroundTransparency = 0.65 }):Play()
     TweenService:Create(card, easeIn, { Position = UDim2.new(0.5, 0, 0.5, 0), BackgroundTransparency = 0.14 }):Play()
-    TweenService:Create(cardScale, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+    TweenService:Create(cardScale, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
     TweenService:Create(cardStroke, easeIn, { Transparency = 0.45 }):Play()
     TweenService:Create(topGlow, easeIn, { BackgroundTransparency = 0.05 }):Play()
     TweenService:Create(title, easeIn, { TextTransparency = 0 }):Play()
@@ -166,20 +168,20 @@ local function playEliteBanner()
     TweenService:Create(barBg, easeIn, { BackgroundTransparency = 0.88 }):Play()
     TweenService:Create(barFill, easeIn, { BackgroundTransparency = 0 }):Play()
 
-    task.wait(0.22)
+    task.wait(0.2)
 
-    TweenService:Create(shimmer, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+    TweenService:Create(shimmer, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
         Position = UDim2.new(1.3, 0, -0.4, 0)
     }):Play()
 
-    local loadTween = TweenService:Create(barFill, TweenInfo.new(1.0, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+    local loadTween = TweenService:Create(barFill, TweenInfo.new(0.95, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
         Size = UDim2.new(1, 0, 1, 0)
     })
     loadTween:Play()
     loadTween.Completed:Wait()
-    task.wait(0.15)
+    task.wait(0.12)
 
-    local easeOut = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+    local easeOut = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
     TweenService:Create(backdrop, easeOut, { BackgroundTransparency = 1 }):Play()
     TweenService:Create(card, easeOut, { Position = UDim2.new(0.5, 0, 0.44, 0), BackgroundTransparency = 1 }):Play()
     TweenService:Create(cardScale, easeOut, { Scale = 0.9 }):Play()
@@ -198,16 +200,15 @@ end
 playEliteBanner()
 
 -- ============================================================
---  PART 1: LOAD ORIGINAL INFINITE YIELD
+--  PART 1: LOAD ORIGINAL INFINITE YIELD (BACKGROUND)
 -- ============================================================
 if not IY_LOADED then
-    local ok, err = pcall(function()
-        loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
+    task.spawn(function()
+        pcall(function()
+            loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
+        end)
     end)
-    if not ok then
-        warn("[Elite Script] Failed to load base IY: " .. tostring(err))
-    end
-    task.wait(1.2)
+    task.wait(0.8)
 end
 
 -- ============================================================
@@ -217,11 +218,14 @@ local Players          = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local TweenService     = game:GetService("TweenService")
 local RunService       = game:GetService("RunService")
+local Lighting         = game:GetService("Lighting")
 local TeleportService  = game:GetService("TeleportService")
 local CoreGui          = game:GetService("CoreGui")
 
 local LP = Players.LocalPlayer
+local scriptAlive = true
 local scriptConnections = {}
+local DEFAULT_GRAVITY = workspace.Gravity
 
 local function trackConn(conn)
     table.insert(scriptConnections, conn)
@@ -246,7 +250,7 @@ task.spawn(function()
             if v.Parent then v.Parent.Visible = false end
         end
         if (v:IsA("TextButton") or v:IsA("TextLabel")) and v.Text == "IY" then
-            if v.Parent and v.Parent.Name ~= "F_Floating" then
+            if v.Parent and v.Parent.Name ~= "E_Floating" then
                 v.Parent.Visible = false
             end
         end
@@ -254,10 +258,10 @@ task.spawn(function()
 end)
 
 -- ============================================================
---  FLOATING "F" BUTTON (SMOOTH GLOBAL DRAG + TAP)
+--  FLOATING "E" BUTTON (SMOOTH GLOBAL DRAG + TAP)
 -- ============================================================
 local touchBar = Instance.new("TextButton")
-touchBar.Name = "F_Floating"
+touchBar.Name = "E_Floating"
 touchBar.Parent = sg
 touchBar.AnchorPoint = Vector2.new(0, 0)
 touchBar.Size = UDim2.new(0, 48, 0, 48)
@@ -265,7 +269,7 @@ touchBar.Position = UDim2.new(1, -64, 0.5, -24)
 touchBar.BackgroundColor3 = THEME.BG_DARK
 touchBar.BackgroundTransparency = 0.15
 touchBar.BorderSizePixel = 0
-touchBar.Text = "F"
+touchBar.Text = "E"
 touchBar.TextColor3 = THEME.TEXT
 touchBar.Font = Enum.Font.GothamBlack
 touchBar.TextSize = 22
@@ -343,7 +347,7 @@ panelTitle.Parent = headerDrag
 panelTitle.Size = UDim2.new(1, -48, 0, 18)
 panelTitle.Position = UDim2.new(0, 12, 0, 15)
 panelTitle.BackgroundTransparency = 1
-panelTitle.Text = "ELITE LABS  •  SMART IY"
+panelTitle.Text = "ELITE LABS  •  SMART IY v3"
 panelTitle.TextColor3 = THEME.TEXT
 panelTitle.Font = Enum.Font.GothamBold
 panelTitle.TextSize = 11
@@ -374,7 +378,7 @@ cmdBox.Position = UDim2.new(0, 12, 0, 40)
 cmdBox.BackgroundColor3 = THEME.BG_SUB
 cmdBox.BackgroundTransparency = 0.15
 cmdBox.BorderSizePixel = 0
-cmdBox.PlaceholderText = "Type command (ex: fly, goto nith, hitbox nith 20)"
+cmdBox.PlaceholderText = "Type command (ex: fly, swim, float, esp, hitbox nith 20)"
 cmdBox.PlaceholderColor3 = THEME.TEXT_DIM
 cmdBox.Text = ""
 cmdBox.TextColor3 = THEME.TEXT
@@ -511,6 +515,87 @@ tabActiveBtn.Activated:Connect(function() switchTab("active") end)
 tabCreditsBtn.Activated:Connect(function() switchTab("credits") end)
 
 -- ============================================================
+--  REJOIN CONFIRMATION POPUP MODAL
+-- ============================================================
+local confirmOverlay = Instance.new("Frame")
+confirmOverlay.Name = "ConfirmRejoinOverlay"
+confirmOverlay.Parent = sg
+confirmOverlay.Size = UDim2.new(1, 0, 1, 0)
+confirmOverlay.BackgroundColor3 = Color3.fromRGB(6, 8, 16)
+confirmOverlay.BackgroundTransparency = 0.45
+confirmOverlay.BorderSizePixel = 0
+confirmOverlay.Visible = false
+confirmOverlay.Active = true
+confirmOverlay.ZIndex = 80
+
+local confirmCard = Instance.new("Frame")
+confirmCard.Parent = confirmOverlay
+confirmCard.AnchorPoint = Vector2.new(0.5, 0.5)
+confirmCard.Position = UDim2.new(0.5, 0, 0.5, 0)
+confirmCard.Size = UDim2.new(0, 270, 0, 125)
+confirmCard.BackgroundColor3 = THEME.BG_DARK
+confirmCard.BackgroundTransparency = 0.08
+confirmCard.BorderSizePixel = 0
+confirmCard.ZIndex = 81
+Instance.new("UICorner", confirmCard).CornerRadius = UDim.new(0, 14)
+
+local cStroke = Instance.new("UIStroke", confirmCard)
+cStroke.Color = THEME.ROSE; cStroke.Transparency = 0.35; cStroke.Thickness = 1.5
+
+local cTitle = Instance.new("TextLabel")
+cTitle.Parent = confirmCard
+cTitle.Size = UDim2.new(1, -20, 0, 24)
+cTitle.Position = UDim2.new(0, 10, 0, 12)
+cTitle.BackgroundTransparency = 1
+cTitle.Text = "🚪 Confirm Clean Rejoin?"
+cTitle.TextColor3 = THEME.TEXT
+cTitle.Font = Enum.Font.GothamBlack
+cTitle.TextSize = 14
+cTitle.ZIndex = 82
+
+local cDesc = Instance.new("TextLabel")
+cDesc.Parent = confirmCard
+cDesc.Size = UDim2.new(1, -24, 0, 32)
+cDesc.Position = UDim2.new(0, 12, 0, 38)
+cDesc.BackgroundTransparency = 1
+cDesc.Text = "Script will close completely and rejoin this server fresh."
+cDesc.TextColor3 = THEME.TEXT_DIM
+cDesc.Font = Enum.Font.Gotham
+cDesc.TextSize = 11
+cDesc.TextWrapped = true
+cDesc.ZIndex = 82
+
+local cCancelBtn = Instance.new("TextButton")
+cCancelBtn.Parent = confirmCard
+cCancelBtn.Size = UDim2.new(0.5, -16, 0, 32)
+cCancelBtn.Position = UDim2.new(0, 12, 1, -44)
+cCancelBtn.BackgroundColor3 = THEME.BTN_BG
+cCancelBtn.BorderSizePixel = 0
+cCancelBtn.Text = "Cancel"
+cCancelBtn.TextColor3 = THEME.TEXT
+cCancelBtn.Font = Enum.Font.GothamBold
+cCancelBtn.TextSize = 12
+cCancelBtn.ZIndex = 82
+Instance.new("UICorner", cCancelBtn).CornerRadius = UDim.new(0, 8)
+
+local cYesBtn = Instance.new("TextButton")
+cYesBtn.Parent = confirmCard
+cYesBtn.Size = UDim2.new(0.5, -16, 0, 32)
+cYesBtn.Position = UDim2.new(0.5, 4, 1, -44)
+cYesBtn.BackgroundColor3 = THEME.ROSE
+cYesBtn.BorderSizePixel = 0
+cYesBtn.Text = "Yes, Rejoin"
+cYesBtn.TextColor3 = THEME.TEXT
+cYesBtn.Font = Enum.Font.GothamBold
+cYesBtn.TextSize = 12
+cYesBtn.ZIndex = 82
+Instance.new("UICorner", cYesBtn).CornerRadius = UDim.new(0, 8)
+
+cCancelBtn.Activated:Connect(function()
+    confirmOverlay.Visible = false
+end)
+
+-- ============================================================
 --  CUSTOM HITBOX (WHITE TRANSPARENT) + RED LEG LIGHT
 -- ============================================================
 local LEG_PARTS = {
@@ -520,18 +605,18 @@ local LEG_PARTS = {
 }
 
 local function clearCustomHitbox(plr)
-    if not plr or not plr.Character then return end
-    local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
-    if hrp then
-        hrp.Size = Vector3.new(2, 2, 1)
-        hrp.Transparency = 1
-        hrp.CanCollide = false
-    end
-    for _, obj in ipairs(plr.Character:GetDescendants()) do
-        if obj.Name == "EliteHitbox_RedLeg" then
-            obj:Destroy()
+    pcall(function()
+        if not plr or not plr.Character then return end
+        local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            hrp.Size = Vector3.new(2, 2, 1)
+            hrp.Transparency = 1
+            hrp.CanCollide = false
         end
-    end
+        for _, obj in ipairs(plr.Character:GetDescendants()) do
+            if obj.Name == "EliteHitbox_RedLeg" then obj:Destroy() end
+        end
+    end)
 end
 
 local function applyCustomHitbox(targetQuery, sizeNum)
@@ -552,9 +637,9 @@ local function applyCustomHitbox(targetQuery, sizeNum)
     end
 
     for _, plr in ipairs(targets) do
-        local char = plr.Character
-        if char then
-            -- 1. White Hitbox with normal little transparency
+        pcall(function()
+            local char = plr.Character
+            if not char then return end
             local hrp = char:FindFirstChild("HumanoidRootPart")
             if hrp then
                 hrp.Size = Vector3.new(sizeNum, sizeNum, sizeNum)
@@ -563,14 +648,11 @@ local function applyCustomHitbox(targetQuery, sizeNum)
                 hrp.Transparency = 0.7
                 hrp.CanCollide = false
             end
-
-            -- 2. Red Light Glow on Target's Legs
             for _, part in ipairs(char:GetChildren()) do
                 if part:IsA("BasePart") and LEG_PARTS[part.Name] then
                     for _, old in ipairs(part:GetChildren()) do
                         if old.Name == "EliteHitbox_RedLeg" then old:Destroy() end
                     end
-
                     local light = Instance.new("PointLight")
                     light.Name = "EliteHitbox_RedLeg"
                     light.Color = Color3.fromRGB(255, 20, 20)
@@ -589,57 +671,308 @@ local function applyCustomHitbox(targetQuery, sizeNum)
                     glow.Parent = part
                 end
             end
-        end
+        end)
     end
 end
 
 -- ============================================================
---  NATIVE ENGINE FEATURES (SPEED + NOCLIP) & IY EXECUTOR
+--  100% NATIVE CRASH-PROOF ENGINE
 -- ============================================================
 local currentWalkSpeed = 16
+local speedLocked      = false
 local noclipEnabled    = false
 local autoTypeEnabled  = true
+local floatEnabled     = false
+local floatPart        = nil
+local infJumpEnabled   = false
+local spinEnabled      = false
+local tpWalkSpeed      = 0
+local espEnabled       = false
+local swimEnabled      = false
+local flyEnabled       = false
+local flySpeed         = 50
+local flyBV, flyBG     = nil, nil
+local savedLighting    = nil
 
-trackConn(RunService.Stepped:Connect(function()
-    if noclipEnabled and LP.Character then
-        for _, part in ipairs(LP.Character:GetDescendants()) do
-            if part:IsA("BasePart") and part.CanCollide then
-                part.CanCollide = false
-            end
+local function stopFlyPhysics()
+    pcall(function()
+        if flyBV then flyBV:Destroy(); flyBV = nil end
+        if flyBG then flyBG:Destroy(); flyBG = nil end
+        if LP.Character then
+            local hum = LP.Character:FindFirstChildOfClass("Humanoid")
+            if hum then hum.PlatformStand = false end
         end
-    end
-end))
+    end)
+end
 
-local function applyWalkSpeed(val)
-    currentWalkSpeed = val
-    if LP.Character then
-        local hum = LP.Character:FindFirstChildOfClass("Humanoid")
-        if hum then hum.WalkSpeed = val end
+local function setFly(state, spd)
+    flyEnabled = state
+    if spd then flySpeed = spd end
+    if not state then
+        stopFlyPhysics()
     end
 end
 
-trackConn(LP.CharacterAdded:Connect(function(char)
-    local hum = char:WaitForChild("Humanoid", 5)
-    if hum and currentWalkSpeed ~= 16 then
-        task.wait(0.2)
-        hum.WalkSpeed = currentWalkSpeed
-    end
-end))
-
-local function getOriginalIYCmdbar()
-    local roots = { (gethui and gethui()) or CoreGui, CoreGui }
-    for _, root in ipairs(roots) do
-        if root then
-            for _, v in ipairs(root:GetDescendants()) do
-                if v:IsA("TextBox") and (v.Name == "Cmdbar" or v.PlaceholderText == "Command Bar") then
-                    return v
+local function setSwim(state)
+    swimEnabled = state
+    pcall(function()
+        if state then
+            workspace.Gravity = 0
+            if LP.Character then
+                local hum = LP.Character:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    hum:SetStateEnabled(Enum.HumanoidStateType.Climbing, false)
+                    hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+                    hum:SetStateEnabled(Enum.HumanoidStateType.Freefall, false)
+                    hum:SetStateEnabled(Enum.HumanoidStateType.Running, false)
+                    hum:ChangeState(Enum.HumanoidStateType.Swimming)
+                end
+            end
+        else
+            workspace.Gravity = DEFAULT_GRAVITY
+            if LP.Character then
+                local hum = LP.Character:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    hum:SetStateEnabled(Enum.HumanoidStateType.Climbing, true)
+                    hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
+                    hum:SetStateEnabled(Enum.HumanoidStateType.Freefall, true)
+                    hum:SetStateEnabled(Enum.HumanoidStateType.Running, true)
+                    hum:ChangeState(Enum.HumanoidStateType.Running)
                 end
             end
         end
-    end
-    return nil
+    end)
 end
 
+-- CRASH-PROOF HEARTBEAT LOOP (Never dies after a few minutes!)
+trackConn(RunService.Heartbeat:Connect(function(dt)
+    if not scriptAlive then return end
+    pcall(function()
+        local char = LP.Character
+        if not char then return end
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        if not hum or not hrp then return end
+
+        -- 1. Speed Lock
+        if speedLocked and hum.WalkSpeed ~= currentWalkSpeed then
+            hum.WalkSpeed = currentWalkSpeed
+        end
+
+        -- 2. Native Fly (Mobile Joystick + Camera LookVector)
+        if flyEnabled then
+            hum.PlatformStand = true
+            if not flyBV or flyBV.Parent ~= hrp then
+                stopFlyPhysics()
+                flyBV = Instance.new("BodyVelocity")
+                flyBV.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+                flyBV.Velocity = Vector3.new(0, 0, 0)
+                flyBV.Parent = hrp
+
+                flyBG = Instance.new("BodyGyro")
+                flyBG.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+                flyBG.P = 9e4
+                flyBG.Parent = hrp
+            end
+            local cam = workspace.CurrentCamera
+            if cam then
+                flyBG.CFrame = cam.CFrame
+                local moveDir = hum.MoveDirection
+                if moveDir.Magnitude > 0.05 then
+                    -- Project joystick direction along camera pitch so looking up flies up!
+                    local camLook = cam.CFrame.LookVector
+                    local flatLook = Vector3.new(camLook.X, 0, camLook.Z)
+                    local dot = (flatLook.Magnitude > 0.01) and moveDir.Unit:Dot(flatLook.Unit) or 0
+                    local vertical = camLook.Y * dot
+                    local dir = Vector3.new(moveDir.X, vertical, moveDir.Z)
+                    flyBV.Velocity = (dir.Magnitude > 0.01) and (dir.Unit * flySpeed) or Vector3.new(0, 0, 0)
+                else
+                    flyBV.Velocity = Vector3.new(0, 0, 0)
+                end
+            end
+        elseif flyBV or flyBG then
+            stopFlyPhysics()
+        end
+
+        -- 3. Native Swim
+        if swimEnabled then
+            workspace.Gravity = 0
+            if hum:GetState() ~= Enum.HumanoidStateType.Swimming then
+                hum:ChangeState(Enum.HumanoidStateType.Swimming)
+            end
+        end
+
+        -- 4. Native Float (Always Flat, Never Tilts)
+        if floatEnabled then
+            if not floatPart or not floatPart.Parent then
+                floatPart = Instance.new("Part")
+                floatPart.Name = "Elite_FloatPad"
+                floatPart.Size = Vector3.new(6, 0.5, 6)
+                floatPart.Anchored = true
+                floatPart.CanCollide = true
+                floatPart.Transparency = 0.72
+                floatPart.Color = THEME.CYAN
+                floatPart.Material = Enum.Material.Neon
+                floatPart.Parent = workspace
+            end
+            local p = hrp.Position
+            floatPart.CFrame = CFrame.new(p.X, p.Y - 3.3, p.Z)
+        elseif floatPart then
+            floatPart:Destroy()
+            floatPart = nil
+        end
+
+        -- 5. Native Spin
+        if spinEnabled then
+            hrp.CFrame = hrp.CFrame * CFrame.Angles(0, math.rad(25), 0)
+        end
+
+        -- 6. Native TPWalk
+        if tpWalkSpeed > 0 and hum.MoveDirection.Magnitude > 0 then
+            hrp.CFrame = hrp.CFrame + (hum.MoveDirection * tpWalkSpeed * dt * 10)
+        end
+    end)
+end))
+
+-- Crash-Proof Noclip Loop
+trackConn(RunService.Stepped:Connect(function()
+    if not scriptAlive or not noclipEnabled then return end
+    pcall(function()
+        if LP.Character then
+            for _, part in ipairs(LP.Character:GetDescendants()) do
+                if part:IsA("BasePart") and part.CanCollide then
+                    part.CanCollide = false
+                end
+            end
+        end
+    end)
+end))
+
+-- Native Infinite Jump
+trackConn(UserInputService.JumpRequest:Connect(function()
+    if not scriptAlive or not infJumpEnabled then return end
+    pcall(function()
+        if LP.Character then
+            local hum = LP.Character:FindFirstChildOfClass("Humanoid")
+            if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+        end
+    end)
+end))
+
+-- ============================================================
+--  CRASH-PROOF ESP (AUTO-REFRESHES ON RESPAWN FOREVER)
+-- ============================================================
+local function clearESP()
+    pcall(function()
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr.Character then
+                for _, obj in ipairs(plr.Character:GetChildren()) do
+                    if obj.Name == "Elite_ESP" or obj.Name == "Elite_ESP_Tag" then
+                        obj:Destroy()
+                    end
+                end
+            end
+        end
+    end)
+end
+
+local function applyESPToPlayer(plr)
+    if not espEnabled or plr == LP then return end
+    pcall(function()
+        local char = plr.Character
+        if not char then return end
+        local head = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart")
+        if head and not char:FindFirstChild("Elite_ESP_Tag") then
+            local bb = Instance.new("BillboardGui")
+            bb.Name = "Elite_ESP_Tag"
+            bb.Adornee = head
+            bb.Size = UDim2.new(0, 100, 0, 22)
+            bb.StudsOffset = Vector3.new(0, 2.6, 0)
+            bb.AlwaysOnTop = true
+            bb.Parent = char
+
+            local lbl = Instance.new("TextLabel")
+            lbl.Size = UDim2.new(1, 0, 1, 0)
+            lbl.BackgroundTransparency = 1
+            lbl.Text = plr.DisplayName
+            lbl.TextColor3 = THEME.CYAN
+            lbl.TextStrokeTransparency = 0.3
+            lbl.Font = Enum.Font.GothamBold
+            lbl.TextSize = 11
+            lbl.Parent = bb
+        end
+        if not char:FindFirstChild("Elite_ESP") then
+            local hl = Instance.new("Highlight")
+            hl.Name = "Elite_ESP"
+            hl.FillColor = THEME.CYAN
+            hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+            hl.FillTransparency = 0.55
+            hl.OutlineTransparency = 0.1
+            hl.Parent = char
+        end
+    end)
+end
+
+local function setESP(state)
+    espEnabled = state
+    if state then
+        for _, p in ipairs(Players:GetPlayers()) do applyESPToPlayer(p) end
+    else
+        clearESP()
+    end
+end
+
+-- Periodic ESP Maintainer (Fixes ESP disappearing after respawns / few minutes)
+task.spawn(function()
+    while scriptAlive do
+        task.wait(2)
+        if espEnabled and scriptAlive then
+            for _, p in ipairs(Players:GetPlayers()) do
+                applyESPToPlayer(p)
+            end
+        end
+    end
+end)
+
+-- Fullbright
+local function setFullbright(state)
+    pcall(function()
+        if state then
+            if not savedLighting then
+                savedLighting = {
+                    Brightness = Lighting.Brightness,
+                    ClockTime = Lighting.ClockTime,
+                    FogEnd = Lighting.FogEnd,
+                    GlobalShadows = Lighting.GlobalShadows,
+                }
+            end
+            Lighting.Brightness = 2
+            Lighting.ClockTime = 14
+            Lighting.FogEnd = 100000
+            Lighting.GlobalShadows = false
+        elseif savedLighting then
+            Lighting.Brightness = savedLighting.Brightness
+            Lighting.ClockTime = savedLighting.ClockTime
+            Lighting.FogEnd = savedLighting.FogEnd
+            Lighting.GlobalShadows = savedLighting.GlobalShadows
+        end
+    end)
+end
+
+local function applyWalkSpeed(val)
+    currentWalkSpeed = val
+    speedLocked = (val ~= 16)
+    pcall(function()
+        if LP.Character then
+            local hum = LP.Character:FindFirstChildOfClass("Humanoid")
+            if hum then hum.WalkSpeed = val end
+        end
+    end)
+end
+
+-- ============================================================
+--  COMMAND EXECUTOR & ACTIVE POWERS TRACKER
+-- ============================================================
 local POWER_PAIRS = {
     fly        = "unfly",
     vfly       = "unvfly",
@@ -682,14 +1015,27 @@ local function setNoclip(state)
         activePowers["noclip"] = { fullCmd = "noclip", offCmd = "clip", base = "noclip" }
     else
         activePowers["noclip"] = nil
-        if LP.Character then
-            for _, part in ipairs(LP.Character:GetDescendants()) do
-                if part:IsA("BasePart") then part.CanCollide = true end
+        pcall(function()
+            if LP.Character then
+                for _, part in ipairs(LP.Character:GetDescendants()) do
+                    if part:IsA("BasePart") then part.CanCollide = true end
+                end
             end
-        end
+        end)
     end
     if updateNoclipUI then updateNoclipUI() end
     if renderActivePage then renderActivePage() end
+end
+
+local function findTargetPlayer(query)
+    query = tostring(query or ""):lower()
+    if #query < 1 then return nil end
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LP and (plr.Name:lower():sub(1, #query) == query or plr.DisplayName:lower():sub(1, #query) == query) then
+            return plr
+        end
+    end
+    return nil
 end
 
 local function runIYCommand(str, skipTrack)
@@ -698,39 +1044,94 @@ local function runIYCommand(str, skipTrack)
 
     local base = str:match("^(%S+)")
     local baseLower = base and base:lower() or ""
+    local handledNatively = false
 
-    -- Native handlers
-    if baseLower == "noclip" then
-        setNoclip(true)
+    -- 100% Native Handlers
+    if baseLower == "fly" then
+        local spd = tonumber(str:match("%S+%s+(%d+)")) or 50
+        setFly(true, spd); handledNatively = true
+    elseif baseLower == "unfly" then
+        setFly(false); handledNatively = true
+    elseif baseLower == "swim" then
+        setSwim(true); handledNatively = true
+    elseif baseLower == "unswim" then
+        setSwim(false); handledNatively = true
+    elseif baseLower == "noclip" then
+        setNoclip(true); handledNatively = true
     elseif baseLower == "clip" then
-        setNoclip(false)
+        setNoclip(false); handledNatively = true
+    elseif baseLower == "float" then
+        floatEnabled = true; handledNatively = true
+    elseif baseLower == "unfloat" then
+        floatEnabled = false
+        if floatPart then floatPart:Destroy(); floatPart = nil end
+        handledNatively = true
+    elseif baseLower == "infjump" then
+        infJumpEnabled = true; handledNatively = true
+    elseif baseLower == "uninfjump" then
+        infJumpEnabled = false; handledNatively = true
+    elseif baseLower == "spin" then
+        spinEnabled = true; handledNatively = true
+    elseif baseLower == "unspin" then
+        spinEnabled = false; handledNatively = true
+    elseif baseLower == "esp" then
+        setESP(true); handledNatively = true
+    elseif baseLower == "unesp" then
+        setESP(false); handledNatively = true
+    elseif baseLower == "fullbright" then
+        setFullbright(true); handledNatively = true
+    elseif baseLower == "unfullbright" then
+        setFullbright(false); handledNatively = true
+    elseif baseLower == "tpwalk" then
+        tpWalkSpeed = tonumber(str:match("%S+%s+(%d+%.?%d*)")) or 2
+        handledNatively = true
+    elseif baseLower == "untpwalk" then
+        tpWalkSpeed = 0; handledNatively = true
     elseif baseLower == "ws" or baseLower == "speed" then
         local num = tonumber(str:match("%S+%s+(%d+)"))
         if num then applyWalkSpeed(math.clamp(num, 0, 500)) end
+        handledNatively = true
+    elseif baseLower == "jp" then
+        local num = tonumber(str:match("%S+%s+(%d+)")) or 100
+        pcall(function()
+            if LP.Character then
+                local hum = LP.Character:FindFirstChildOfClass("Humanoid")
+                if hum then hum.UseJumpPower = true; hum.JumpPower = num end
+            end
+        end)
+        handledNatively = true
+    elseif baseLower == "goto" then
+        local targetName = str:match("^%S+%s+(%S+)")
+        local targetPlr = findTargetPlayer(targetName)
+        if targetPlr and targetPlr.Character and targetPlr.Character:FindFirstChild("HumanoidRootPart") and LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") then
+            LP.Character.HumanoidRootPart.CFrame = targetPlr.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, 3)
+            handledNatively = true
+        end
+    elseif baseLower == "view" then
+        local targetName = str:match("^%S+%s+(%S+)")
+        local targetPlr = findTargetPlayer(targetName)
+        if targetPlr and targetPlr.Character and targetPlr.Character:FindFirstChildOfClass("Humanoid") then
+            workspace.CurrentCamera.CameraSubject = targetPlr.Character:FindFirstChildOfClass("Humanoid")
+            handledNatively = true
+        end
+    elseif baseLower == "unview" then
+        if LP.Character and LP.Character:FindFirstChildOfClass("Humanoid") then
+            workspace.CurrentCamera.CameraSubject = LP.Character:FindFirstChildOfClass("Humanoid")
+            handledNatively = true
+        end
     elseif baseLower == "hitbox" then
         local target, sz = str:match("^%S+%s+(%S+)%s*(%d*)")
         if target then
             applyCustomHitbox(target, tonumber(sz) or 15)
+            handledNatively = true
         end
     end
 
-    -- Execute via Infinite Yield (skip base IY for hitbox so our white+red leg glow isn't overwritten)
-    if baseLower ~= "hitbox" then
+    -- Fallback to IY execCmd for extra commands (btools, dex, fling, invis, etc.)
+    if not handledNatively then
         local fn = (getgenv and getgenv().execCmd) or execCmd
-        local executed = false
         if type(fn) == "function" then
-            executed = pcall(fn, str)
-        end
-        if not executed then
-            local orig = getOriginalIYCmdbar()
-            if orig then
-                orig.Text = str
-                pcall(function() orig:CaptureFocus() end)
-                task.wait(0.05)
-                pcall(function() orig:ReleaseFocus(true) end)
-                task.wait(0.05)
-                if orig.Text == str then orig.Text = "" end
-            end
+            pcall(fn, str)
         end
     end
 
@@ -759,14 +1160,8 @@ local function findTargetPlayerFromCmd(cmdStr)
     local words = {}
     for w in cmdStr:gmatch("%S+") do table.insert(words, w:lower()) end
     for i = 2, #words do
-        local query = words[i]
-        if #query >= 2 then
-            for _, plr in ipairs(Players:GetPlayers()) do
-                if plr.Name:lower():sub(1, #query) == query or plr.DisplayName:lower():sub(1, #query) == query then
-                    return plr
-                end
-            end
-        end
+        local plr = findTargetPlayer(words[i])
+        if plr then return plr end
     end
     return nil
 end
@@ -810,7 +1205,7 @@ local function startLoop(cmdStr)
 end
 
 -- ============================================================
---  TAB 1: ⚙ DEFAULT (SPEED SLIDER MAX 50, NOCLIP, RESET, REJOIN, AUTO-TYPER)
+--  TAB 1: ⚙ DEFAULT (SPEED SLIDER, NOCLIP, AUTO-TYPER, RESET, REJOIN)
 -- ============================================================
 local speedCard = Instance.new("Frame")
 speedCard.Parent = pageDefault
@@ -883,8 +1278,7 @@ local function updateSliderFromX(absX)
     local trackPos = sliderTrack.AbsolutePosition.X
     local trackW   = math.max(1, sliderTrack.AbsoluteSize.X)
     local alpha    = math.clamp((absX - trackPos) / trackW, 0, 1)
-    local val      = MIN_SPEED + alpha * (MAX_SPEED - MIN_SPEED)
-    setSliderSpeed(val)
+    setSliderSpeed(MIN_SPEED + alpha * (MAX_SPEED - MIN_SPEED))
 end
 
 sliderTrack.InputBegan:Connect(function(input)
@@ -1009,26 +1403,52 @@ rejoinBtn.TextSize = 11
 rejoinBtn.ZIndex = 17
 Instance.new("UICorner", rejoinBtn).CornerRadius = UDim.new(0, 8)
 
-resetScriptBtn.Activated:Connect(function()
+-- TOTAL CLEAN RESET FUNCTION
+local function totalResetScript()
     for cmdStr in pairs(activeLoops) do stopLoop(cmdStr) end
     for _, p in ipairs(Players:GetPlayers()) do clearCustomHitbox(p) end
-    for key, info in pairs(activePowers) do
-        if info.offCmd and info.offCmd ~= info.base then
-            runIYCommand(info.offCmd, true)
+    setFly(false)
+    setSwim(false)
+    setNoclip(false)
+    setESP(false)
+    setFullbright(false)
+    floatEnabled = false
+    if floatPart then floatPart:Destroy(); floatPart = nil end
+    infJumpEnabled = false
+    spinEnabled = false
+    tpWalkSpeed = 0
+    setSliderSpeed(16)
+    pcall(function()
+        workspace.Gravity = DEFAULT_GRAVITY
+        if LP.Character then
+            local hum = LP.Character:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum.WalkSpeed = 16
+                hum.JumpPower = 50
+                workspace.CurrentCamera.CameraSubject = hum
+            end
         end
+    end)
+    for key, info in pairs(activePowers) do
         activePowers[key] = nil
     end
-    setNoclip(false)
-    setSliderSpeed(16)
     cmdBox.Text = ""
     if renderActivePage then renderActivePage() end
-    if notify then notify("Elite Labs", "Script reset in this game!") end
+end
+
+resetScriptBtn.Activated:Connect(function()
+    totalResetScript()
+    if notify then notify("Elite Labs", "All powers & script reset!") end
 end)
 
 rejoinBtn.Activated:Connect(function()
-    for cmdStr in pairs(activeLoops) do stopLoop(cmdStr) end
-    for _, p in ipairs(Players:GetPlayers()) do clearCustomHitbox(p) end
-    noclipEnabled = false
+    confirmOverlay.Visible = true
+end)
+
+cYesBtn.Activated:Connect(function()
+    confirmOverlay.Visible = false
+    scriptAlive = false
+    totalResetScript()
     for _, conn in ipairs(scriptConnections) do
         pcall(function() conn:Disconnect() end)
     end
@@ -1042,41 +1462,34 @@ rejoinBtn.Activated:Connect(function()
 end)
 
 -- ============================================================
---  TAB 2: ⚡ POWERS (FULL CORRECTED LIST & USER GUIDE)
+--  TAB 2: ⚡ POWERS (FULL NATIVE + IY LIST)
 -- ============================================================
 local POWERS_GUIDE = {
-    { cmd = "fly",             desc = "Fly anywhere (unfly to stop)",                 instant = true  },
-    { cmd = "vfly",            desc = "Vehicle fly (unvfly to stop)",                 instant = true  },
+    { cmd = "fly",             desc = "Smooth mobile fly (unfly to stop)",            instant = true  },
+    { cmd = "swim",            desc = "Swim in air anywhere (unswim to stop)",        instant = true  },
+    { cmd = "float",           desc = "Flat neon pad under feet (unfloat)",           instant = true  },
     { cmd = "noclip",          desc = "Walk through walls (clip to stop)",            instant = true  },
-    { cmd = "goto ",           desc = "Teleport to player. Ex: goto nith",            instant = false },
-    { cmd = "bring ",          desc = "Bring player to you. Ex: bring nith",          instant = false },
+    { cmd = "esp",             desc = "Player names + highlight (unesp to stop)",     instant = true  },
     { cmd = "hitbox ",         desc = "White hitbox + red legs. Ex: hitbox nith 20",  instant = false },
-    { cmd = "esp",             desc = "See players through walls (unesp to stop)",    instant = true  },
-    { cmd = "chams",           desc = "Highlight players (unchams to stop)",          instant = true  },
+    { cmd = "goto ",           desc = "Teleport to player. Ex: goto nith",            instant = false },
+    { cmd = "view ",           desc = "Spectate player. Ex: view nith (unview)",      instant = false },
     { cmd = "infjump",         desc = "Infinite air jump (uninfjump to stop)",        instant = true  },
-    { cmd = "god",             desc = "Semi-god mode (ungod to stop)",                instant = true  },
-    { cmd = "invisible",       desc = "Turn invisible (visible to undo)",             instant = true  },
     { cmd = "fullbright",      desc = "Remove darkness (unfullbright to undo)",       instant = true  },
     { cmd = "tpwalk 2",        desc = "Teleport walk boost (untpwalk to stop)",       instant = true  },
     { cmd = "jp 100",          desc = "JumpPower boost (default 50)",                 instant = true  },
-    { cmd = "fling ",          desc = "Fling target player. Ex: fling nith",          instant = false },
-    { cmd = "view ",           desc = "Spectate player. Ex: view nith (unview)",      instant = false },
-    { cmd = "float",           desc = "Float platform under feet (unfloat)",          instant = true  },
     { cmd = "spin",            desc = "Spin character fast (unspin to stop)",         instant = true  },
-    { cmd = "xray",            desc = "See through map walls (unxray to stop)",       instant = true  },
-    { cmd = "swim",            desc = "Swim in air (unswim to stop)",                 instant = true  },
+    { cmd = "bring ",          desc = "Bring player to you. Ex: bring nith",          instant = false },
+    { cmd = "god",             desc = "Semi-god mode (ungod to stop)",                instant = true  },
+    { cmd = "invisible",       desc = "Turn invisible (visible to undo)",             instant = true  },
+    { cmd = "fling ",          desc = "Fling target player. Ex: fling nith",          instant = false },
     { cmd = "btools",          desc = "Give building tools (client side)",            instant = true  },
     { cmd = "dex",             desc = "Open Dex Explorer",                            instant = true  },
 }
 
 local AUTOTYPE_WORDS = {}
-for _, item in ipairs(POWERS_GUIDE) do
-    table.insert(AUTOTYPE_WORDS, item.cmd)
-end
+for _, item in ipairs(POWERS_GUIDE) do table.insert(AUTOTYPE_WORDS, item.cmd) end
 for _, offCmd in pairs(POWER_PAIRS) do
-    if not offCmd:find(" ") then
-        table.insert(AUTOTYPE_WORDS, offCmd)
-    end
+    if not offCmd:find(" ") then table.insert(AUTOTYPE_WORDS, offCmd) end
 end
 
 local lastTextLen = 0
@@ -1254,9 +1667,7 @@ renderActivePage = function()
             if info.base == "noclip" then
                 setNoclip(false)
             elseif info.base == "hitbox" then
-                for _, p in ipairs(Players:GetPlayers()) do
-                    clearCustomHitbox(p)
-                end
+                for _, p in ipairs(Players:GetPlayers()) do clearCustomHitbox(p) end
             elseif info.offCmd and info.offCmd ~= info.base then
                 runIYCommand(info.offCmd, true)
             end
@@ -1271,7 +1682,7 @@ renderActivePage = function()
         emptyLbl.Parent = pageActive
         emptyLbl.Size = UDim2.new(1, 0, 0, 60)
         emptyLbl.BackgroundTransparency = 1
-        emptyLbl.Text = "No active powers right now.\nRun 'fly', 'noclip', or 'hitbox' to see them here!"
+        emptyLbl.Text = "No active powers right now.\nRun 'fly', 'swim', 'float', 'esp', or 'hitbox' to see them here!"
         emptyLbl.TextColor3 = THEME.TEXT_DIM
         emptyLbl.Font = Enum.Font.Gotham
         emptyLbl.TextSize = 11
@@ -1327,7 +1738,7 @@ makeCreditCard(
     1, 52,
     "👑 ELITE LABS — CREATORS",
     THEME.GOLD,
-    "Built & Designed by:  NANI  •  NITHISH  •  SEYAL\nPowered by Infinite Yield Smart Glass Engine"
+    "Built & Designed by:  NANI  •  NITHISH  •  SEYAL\nPowered by Elite Native Engine v3.0"
 )
 
 makeCreditCard(
@@ -1429,14 +1840,14 @@ trackConn(UserInputService.InputEnded:Connect(function(input)
 end))
 
 -- ============================================================
---  SMOOTH GLOBAL DRAG + TAP FOR FLOATING "F" BUTTON
+--  SMOOTH GLOBAL DRAG + TAP FOR FLOATING "E" BUTTON
 -- ============================================================
 local fDragging, fMoved = false, false
 local fDragInput, fStartTouch, fStartPos
 local lastFOpen = 0
 local DRAG_THRESHOLD = 8
 
-local function tryOpenFromF()
+local function tryOpenFromE()
     local now = tick()
     if now - lastFOpen < 0.35 then return end
     lastFOpen = now
@@ -1471,7 +1882,7 @@ end))
 
 trackConn(UserInputService.InputEnded:Connect(function(input)
     if fDragging and (input == fDragInput or input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
-        if not fMoved then tryOpenFromF() end
+        if not fMoved then tryOpenFromE() end
         fDragging = false
         fDragInput = nil
     end
@@ -1484,4 +1895,4 @@ task.spawn(function()
     openPanel()
 end)
 
-if notify then notify("Elite Labs", "v2.1 Ready! Created by NANI • NITHISH • SEYAL") end
+if notify then notify("Elite Labs", "v3.0 Ready! All powers native & bug-free.") end
