@@ -103,7 +103,7 @@ pcall(function()
 end)
 
 -- ============================================================
---  1) FLOATING TOUCH BAR (IY Circle) — 100% FIXED TOUCH + DRAG
+--  1) FLOATING TOUCH BAR (Name = "A") — 100% FIXED
 -- ============================================================
 local touchBar = makeGlass(sg, UDim2.new(0, 64, 0, 64), UDim2.new(1, -84, 0.35, -32), 32)
 touchBar.Active = true
@@ -117,10 +117,10 @@ local barIcon = Instance.new("TextLabel")
 barIcon.Parent = touchBar
 barIcon.Size = UDim2.fromScale(1, 1)
 barIcon.BackgroundTransparency = 1
-barIcon.Text = "IY"
+barIcon.Text = "A"                  -- Changed from "IY" to "A"
 barIcon.TextColor3 = TEXT_COL
 barIcon.Font = Enum.Font.GothamBold
-barIcon.TextSize = 20
+barIcon.TextSize = 26               -- Slightly bigger for single letter
 barIcon.ZIndex = 51
 barIcon.Active = false
 barIcon.TextEditable = false
@@ -162,7 +162,6 @@ end)
 touchBar.InputEnded:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
         if dragging and not dragMoved then
-            -- Simple Tap!
             if openPanel then openPanel() end
         end
         dragging = false
@@ -542,4 +541,4 @@ panel.InputBegan:Connect(function(i)
     end
 end)
 
-if notify then notify("IY Glass", "Loaded. Tap the IY circle.") end
+if notify then notify("IY Glass", "Loaded. Tap the A circle.") end
