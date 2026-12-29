@@ -1,10 +1,11 @@
 --[[
-    ELITE SCRIPT — ELITE LABS EDITION
+    ELITE SCRIPT — ELITE LABS EDITION v2.1 (Full Merged)
     Creators: NANI • NITHISH • SEYAL
-    - Intro Banner Animation
-    - Center Medium Glass Panel + Top Drag Grip
-    - Fixed Smooth Global Drag for Floating "F" Button
-    - 3 Tabs: ⚡ Powers (Guide) | 🟢 Active (Green Dot + Loop) | 👑 Credits & Rules
+    - Elite Script Intro Banner Animation
+    - Center Medium Glass Panel + Top Drag Grip + Smooth Floating "F"
+    - 4 Tabs: ⚙ Default | ⚡ Powers | 🟢 Active | 👑 Credits
+    - Smooth Speed Slider (Max 50), Native Noclip, Script Reset, Clean Rejoin, Auto-Typer
+    - Custom White Transparent Hitbox + Red Leg Light Glow + Auto-Respawn Loop (🔁)
 ]]
 
 -- ============================================================
@@ -171,7 +172,7 @@ local function playEliteBanner()
         Position = UDim2.new(1.3, 0, -0.4, 0)
     }):Play()
 
-    local loadTween = TweenService:Create(barFill, TweenInfo.new(1.05, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+    local loadTween = TweenService:Create(barFill, TweenInfo.new(1.0, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
         Size = UDim2.new(1, 0, 1, 0)
     })
     loadTween:Play()
@@ -210,12 +211,22 @@ if not IY_LOADED then
 end
 
 -- ============================================================
---  PART 2: ELITE LABS SMART PANEL (3 TABS + DRAG GRIP)
+--  PART 2: SERVICES & GLOBAL CONNECTIONS TRACKER
 -- ============================================================
 local Players          = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local TweenService     = game:GetService("TweenService")
+local RunService       = game:GetService("RunService")
+local TeleportService  = game:GetService("TeleportService")
 local CoreGui          = game:GetService("CoreGui")
+
+local LP = Players.LocalPlayer
+local scriptConnections = {}
+
+local function trackConn(conn)
+    table.insert(scriptConnections, conn)
+    return conn
+end
 
 local sg = Instance.new("ScreenGui")
 sg.Name = "IY_GlassOverlay"
@@ -270,13 +281,13 @@ tbs.Thickness = 1.8
 addAccentGradient(tbs, 45)
 
 -- ============================================================
---  MEDIUM CENTER PANEL (340 x 285)
+--  MEDIUM CENTER PANEL (355 x 300)
 -- ============================================================
 local panel = Instance.new("Frame")
 panel.Name = "MainPanel"
 panel.Parent = sg
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Size = UDim2.new(0, 340, 0, 285)
+panel.Size = UDim2.new(0, 355, 0, 300)
 panel.Position = UDim2.new(0.5, 0, 0.5, 0)
 panel.BackgroundColor3 = THEME.BG_DARK
 panel.BackgroundTransparency = 0.12
@@ -354,7 +365,7 @@ closeBtn.ZIndex = 18
 Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 7)
 
 -- ============================================================
---  COMMAND BAR (DEFAULT MOBILE KEYBOARD) + RUN BUTTON
+--  COMMAND BAR (DEFAULT MOBILE KEYBOARD + AUTO-TYPER) + RUN
 -- ============================================================
 local cmdBox = Instance.new("TextBox")
 cmdBox.Parent = panel
@@ -363,12 +374,12 @@ cmdBox.Position = UDim2.new(0, 12, 0, 40)
 cmdBox.BackgroundColor3 = THEME.BG_SUB
 cmdBox.BackgroundTransparency = 0.15
 cmdBox.BorderSizePixel = 0
-cmdBox.PlaceholderText = "Type command (ex: fly, hitbox nith 2000)"
+cmdBox.PlaceholderText = "Type command (ex: fly, goto nith, hitbox nith 20)"
 cmdBox.PlaceholderColor3 = THEME.TEXT_DIM
 cmdBox.Text = ""
 cmdBox.TextColor3 = THEME.TEXT
 cmdBox.Font = Enum.Font.Gotham
-cmdBox.TextSize = 12
+cmdBox.TextSize = 11
 cmdBox.TextXAlignment = Enum.TextXAlignment.Left
 cmdBox.ClearTextOnFocus = false
 cmdBox.TextEditable = true
@@ -396,7 +407,7 @@ Instance.new("UICorner", runBtn).CornerRadius = UDim.new(0, 9)
 addAccentGradient(runBtn, 30)
 
 -- ============================================================
---  3 OPTION TABS BELOW COMMAND BAR
+--  4 TABS: ⚙ Default | ⚡ Powers | 🟢 Active | 👑 Credits
 -- ============================================================
 local tabBar = Instance.new("Frame")
 tabBar.Parent = panel
@@ -412,29 +423,29 @@ local tabLayout = Instance.new("UIListLayout", tabBar)
 tabLayout.FillDirection = Enum.FillDirection.Horizontal
 tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 tabLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-tabLayout.Padding = UDim.new(0, 4)
+tabLayout.Padding = UDim.new(0, 3)
 
 local function makeTabBtn(text)
     local b = Instance.new("TextButton")
     b.Parent = tabBar
-    b.Size = UDim2.new(0.333, -4, 1, -4)
+    b.Size = UDim2.new(0.25, -3, 1, -4)
     b.BackgroundColor3 = THEME.BTN_BG
     b.BackgroundTransparency = 1
     b.BorderSizePixel = 0
     b.Text = text
     b.TextColor3 = THEME.TEXT_DIM
     b.Font = Enum.Font.GothamBold
-    b.TextSize = 11
+    b.TextSize = 10
     b.ZIndex = 15
     Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
     return b
 end
 
+local tabDefaultBtn = makeTabBtn("⚙ Default")
 local tabPowersBtn  = makeTabBtn("⚡ Powers")
-local tabActiveBtn  = makeTabBtn("🟢 Active (0)")
+local tabActiveBtn  = makeTabBtn("🟢 Active(0)")
 local tabCreditsBtn = makeTabBtn("👑 Credits")
 
--- Content Area Container
 local contentArea = Instance.new("Frame")
 contentArea.Parent = panel
 contentArea.Size = UDim2.new(1, -24, 1, -122)
@@ -457,7 +468,7 @@ local function makeScrollPage(parent)
 
     local l = Instance.new("UIListLayout", sf)
     l.FillDirection = Enum.FillDirection.Vertical
-    l.Padding = UDim.new(0, 5)
+    l.Padding = UDim.new(0, 6)
     l.SortOrder = Enum.SortOrder.LayoutOrder
 
     local pad = Instance.new("UIPadding", sf)
@@ -466,25 +477,26 @@ local function makeScrollPage(parent)
     return sf
 end
 
+local pageDefault = makeScrollPage(contentArea)
 local pagePowers  = makeScrollPage(contentArea)
 local pageActive  = makeScrollPage(contentArea)
 local pageCredits = makeScrollPage(contentArea)
 
-local currentTab = "powers"
 local function switchTab(tabName)
-    currentTab = tabName
+    pageDefault.Visible = (tabName == "default")
     pagePowers.Visible  = (tabName == "powers")
     pageActive.Visible  = (tabName == "active")
     pageCredits.Visible = (tabName == "credits")
 
     local map = {
+        default = tabDefaultBtn,
         powers  = tabPowersBtn,
         active  = tabActiveBtn,
         credits = tabCreditsBtn
     }
     for name, btn in pairs(map) do
         if name == tabName then
-            btn.BackgroundTransparency = 0.15
+            btn.BackgroundTransparency = 0.12
             btn.TextColor3 = THEME.TEXT
         else
             btn.BackgroundTransparency = 1
@@ -493,13 +505,127 @@ local function switchTab(tabName)
     end
 end
 
+tabDefaultBtn.Activated:Connect(function() switchTab("default") end)
 tabPowersBtn.Activated:Connect(function() switchTab("powers") end)
 tabActiveBtn.Activated:Connect(function() switchTab("active") end)
 tabCreditsBtn.Activated:Connect(function() switchTab("credits") end)
 
 -- ============================================================
---  IY COMMAND EXECUTOR + ACTIVE POWERS & AUTO-RESPAWN ENGINE
+--  CUSTOM HITBOX (WHITE TRANSPARENT) + RED LEG LIGHT
 -- ============================================================
+local LEG_PARTS = {
+    ["Left Leg"] = true, ["Right Leg"] = true,
+    ["LeftUpperLeg"] = true, ["LeftLowerLeg"] = true, ["LeftFoot"] = true,
+    ["RightUpperLeg"] = true, ["RightLowerLeg"] = true, ["RightFoot"] = true,
+}
+
+local function clearCustomHitbox(plr)
+    if not plr or not plr.Character then return end
+    local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        hrp.Size = Vector3.new(2, 2, 1)
+        hrp.Transparency = 1
+        hrp.CanCollide = false
+    end
+    for _, obj in ipairs(plr.Character:GetDescendants()) do
+        if obj.Name == "EliteHitbox_RedLeg" then
+            obj:Destroy()
+        end
+    end
+end
+
+local function applyCustomHitbox(targetQuery, sizeNum)
+    sizeNum = tonumber(sizeNum) or 15
+    targetQuery = tostring(targetQuery or "all"):lower()
+
+    local targets = {}
+    if targetQuery == "all" or targetQuery == "others" then
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LP then table.insert(targets, p) end
+        end
+    else
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LP and (p.Name:lower():sub(1, #targetQuery) == targetQuery or p.DisplayName:lower():sub(1, #targetQuery) == targetQuery) then
+                table.insert(targets, p)
+            end
+        end
+    end
+
+    for _, plr in ipairs(targets) do
+        local char = plr.Character
+        if char then
+            -- 1. White Hitbox with normal little transparency
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                hrp.Size = Vector3.new(sizeNum, sizeNum, sizeNum)
+                hrp.Color = Color3.fromRGB(255, 255, 255)
+                hrp.Material = Enum.Material.SmoothPlastic
+                hrp.Transparency = 0.7
+                hrp.CanCollide = false
+            end
+
+            -- 2. Red Light Glow on Target's Legs
+            for _, part in ipairs(char:GetChildren()) do
+                if part:IsA("BasePart") and LEG_PARTS[part.Name] then
+                    for _, old in ipairs(part:GetChildren()) do
+                        if old.Name == "EliteHitbox_RedLeg" then old:Destroy() end
+                    end
+
+                    local light = Instance.new("PointLight")
+                    light.Name = "EliteHitbox_RedLeg"
+                    light.Color = Color3.fromRGB(255, 20, 20)
+                    light.Brightness = 4
+                    light.Range = 10
+                    light.Parent = part
+
+                    local glow = Instance.new("BoxHandleAdornment")
+                    glow.Name = "EliteHitbox_RedLeg"
+                    glow.Adornee = part
+                    glow.Size = part.Size + Vector3.new(0.08, 0.08, 0.08)
+                    glow.Color3 = Color3.fromRGB(255, 30, 30)
+                    glow.Transparency = 0.35
+                    glow.AlwaysOnTop = false
+                    glow.ZIndex = 5
+                    glow.Parent = part
+                end
+            end
+        end
+    end
+end
+
+-- ============================================================
+--  NATIVE ENGINE FEATURES (SPEED + NOCLIP) & IY EXECUTOR
+-- ============================================================
+local currentWalkSpeed = 16
+local noclipEnabled    = false
+local autoTypeEnabled  = true
+
+trackConn(RunService.Stepped:Connect(function()
+    if noclipEnabled and LP.Character then
+        for _, part in ipairs(LP.Character:GetDescendants()) do
+            if part:IsA("BasePart") and part.CanCollide then
+                part.CanCollide = false
+            end
+        end
+    end
+end))
+
+local function applyWalkSpeed(val)
+    currentWalkSpeed = val
+    if LP.Character then
+        local hum = LP.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum.WalkSpeed = val end
+    end
+end
+
+trackConn(LP.CharacterAdded:Connect(function(char)
+    local hum = char:WaitForChild("Humanoid", 5)
+    if hum and currentWalkSpeed ~= 16 then
+        task.wait(0.2)
+        hum.WalkSpeed = currentWalkSpeed
+    end
+end))
+
 local function getOriginalIYCmdbar()
     local roots = { (gethui and gethui()) or CoreGui, CoreGui }
     for _, root in ipairs(roots) do
@@ -514,7 +640,6 @@ local function getOriginalIYCmdbar()
     return nil
 end
 
--- Map of ON commands -> OFF commands
 local POWER_PAIRS = {
     fly        = "unfly",
     vfly       = "unvfly",
@@ -522,23 +647,22 @@ local POWER_PAIRS = {
     esp        = "unesp",
     chams      = "unchams",
     god        = "ungod",
-    invis      = "vis",
     invisible  = "visible",
+    invis      = "vis",
     infjump    = "uninfjump",
     fullbright = "unfullbright",
-    fb         = "unfb",
     spin       = "unspin",
     float      = "unfloat",
     swim       = "unswim",
     xray       = "unxray",
-    hitbox     = "hitbox", -- tracked as active until removed
-    speed      = "ws 16",
+    hitbox     = "hitbox",
+    tpwalk     = "untpwalk",
+    view       = "unview",
     ws         = "ws 16",
+    speed      = "ws 16",
     jp         = "jp 50",
-    jumppower  = "jp 50",
 }
 
--- Reverse lookup for OFF commands
 local OFF_TO_ON = {}
 for onCmd, offCmd in pairs(POWER_PAIRS) do
     local offBase = offCmd:match("^(%S+)")
@@ -547,59 +671,90 @@ for onCmd, offCmd in pairs(POWER_PAIRS) do
     end
 end
 
-local activePowers = {} -- [key] = { fullCmd = str, offCmd = str, base = str }
-local activeLoops  = {} -- [fullCmd] = { active = true, connections = {} }
+local activePowers = {}
+local activeLoops  = {}
+local renderActivePage
+local updateNoclipUI
 
-local renderActivePage -- forward declaration
+local function setNoclip(state)
+    noclipEnabled = state
+    if state then
+        activePowers["noclip"] = { fullCmd = "noclip", offCmd = "clip", base = "noclip" }
+    else
+        activePowers["noclip"] = nil
+        if LP.Character then
+            for _, part in ipairs(LP.Character:GetDescendants()) do
+                if part:IsA("BasePart") then part.CanCollide = true end
+            end
+        end
+    end
+    if updateNoclipUI then updateNoclipUI() end
+    if renderActivePage then renderActivePage() end
+end
 
 local function runIYCommand(str, skipTrack)
     str = tostring(str):gsub("^%s+", ""):gsub("%s+$", "")
     if str == "" then return end
 
-    local fn = (getgenv and getgenv().execCmd) or execCmd
-    local executed = false
-    if type(fn) == "function" then
-        executed = pcall(fn, str)
-    end
-    if not executed then
-        local orig = getOriginalIYCmdbar()
-        if orig then
-            orig.Text = str
-            pcall(function() orig:CaptureFocus() end)
-            task.wait(0.05)
-            pcall(function() orig:ReleaseFocus(true) end)
-            task.wait(0.05)
-            if orig.Text == str then orig.Text = "" end
+    local base = str:match("^(%S+)")
+    local baseLower = base and base:lower() or ""
+
+    -- Native handlers
+    if baseLower == "noclip" then
+        setNoclip(true)
+    elseif baseLower == "clip" then
+        setNoclip(false)
+    elseif baseLower == "ws" or baseLower == "speed" then
+        local num = tonumber(str:match("%S+%s+(%d+)"))
+        if num then applyWalkSpeed(math.clamp(num, 0, 500)) end
+    elseif baseLower == "hitbox" then
+        local target, sz = str:match("^%S+%s+(%S+)%s*(%d*)")
+        if target then
+            applyCustomHitbox(target, tonumber(sz) or 15)
         end
     end
 
-    if not skipTrack then
-        local base = str:match("^(%S+)")
-        if base then
-            base = base:lower()
-            if OFF_TO_ON[base] then
-                -- User turned off a power
-                local onKey = OFF_TO_ON[base]
-                activePowers[onKey] = nil
-                -- Also clear aliases
-                if onKey == "ws" then activePowers["speed"] = nil end
-                if onKey == "speed" then activePowers["ws"] = nil end
-                if onKey == "invis" then activePowers["invisible"] = nil end
-                if onKey == "invisible" then activePowers["invis"] = nil end
-            elseif POWER_PAIRS[base] then
-                local key = (base == "hitbox") and str:lower() or base
-                activePowers[key] = {
-                    fullCmd = str,
-                    offCmd  = POWER_PAIRS[base],
-                    base    = base
-                }
-            end
-            if renderActivePage then renderActivePage() end
+    -- Execute via Infinite Yield (skip base IY for hitbox so our white+red leg glow isn't overwritten)
+    if baseLower ~= "hitbox" then
+        local fn = (getgenv and getgenv().execCmd) or execCmd
+        local executed = false
+        if type(fn) == "function" then
+            executed = pcall(fn, str)
         end
+        if not executed then
+            local orig = getOriginalIYCmdbar()
+            if orig then
+                orig.Text = str
+                pcall(function() orig:CaptureFocus() end)
+                task.wait(0.05)
+                pcall(function() orig:ReleaseFocus(true) end)
+                task.wait(0.05)
+                if orig.Text == str then orig.Text = "" end
+            end
+        end
+    end
+
+    if not skipTrack and baseLower ~= "" then
+        if OFF_TO_ON[baseLower] then
+            local onKey = OFF_TO_ON[baseLower]
+            activePowers[onKey] = nil
+            if onKey == "ws" then activePowers["speed"] = nil end
+            if onKey == "speed" then activePowers["ws"] = nil end
+            if onKey == "invis" then activePowers["invisible"] = nil end
+            if onKey == "invisible" then activePowers["invis"] = nil end
+        elseif POWER_PAIRS[baseLower] then
+            local key = (baseLower == "hitbox") and str:lower() or baseLower
+            activePowers[key] = {
+                fullCmd = str,
+                offCmd  = POWER_PAIRS[baseLower],
+                base    = baseLower
+            }
+        end
+        if renderActivePage then renderActivePage() end
     end
 end
 
--- Find player from command for Auto-Respawn Loop
+-- Auto-Respawn Loop Engine
 local function findTargetPlayerFromCmd(cmdStr)
     local words = {}
     for w in cmdStr:gmatch("%S+") do table.insert(words, w:lower()) end
@@ -655,22 +810,300 @@ local function startLoop(cmdStr)
 end
 
 -- ============================================================
---  TAB 1: ⚡ POWERS (USER GUIDE)
+--  TAB 1: ⚙ DEFAULT (SPEED SLIDER MAX 50, NOCLIP, RESET, REJOIN, AUTO-TYPER)
+-- ============================================================
+local speedCard = Instance.new("Frame")
+speedCard.Parent = pageDefault
+speedCard.Size = UDim2.new(1, 0, 0, 56)
+speedCard.BackgroundColor3 = THEME.BG_SUB
+speedCard.BackgroundTransparency = 0.18
+speedCard.BorderSizePixel = 0
+speedCard.LayoutOrder = 1
+speedCard.ZIndex = 16
+Instance.new("UICorner", speedCard).CornerRadius = UDim.new(0, 9)
+
+local speedTitle = Instance.new("TextLabel")
+speedTitle.Parent = speedCard
+speedTitle.Size = UDim2.new(1, -20, 0, 18)
+speedTitle.Position = UDim2.new(0, 10, 0, 5)
+speedTitle.BackgroundTransparency = 1
+speedTitle.Text = "Movement Speed: 16 / 50"
+speedTitle.TextColor3 = THEME.TEXT
+speedTitle.Font = Enum.Font.GothamBold
+speedTitle.TextSize = 11
+speedTitle.TextXAlignment = Enum.TextXAlignment.Left
+speedTitle.ZIndex = 17
+
+local sliderTrack = Instance.new("Frame")
+sliderTrack.Parent = speedCard
+sliderTrack.Size = UDim2.new(1, -24, 0, 8)
+sliderTrack.Position = UDim2.new(0, 12, 0, 34)
+sliderTrack.BackgroundColor3 = THEME.BTN_BG
+sliderTrack.BorderSizePixel = 0
+sliderTrack.Active = true
+sliderTrack.ZIndex = 17
+Instance.new("UICorner", sliderTrack).CornerRadius = UDim.new(1, 0)
+
+local sliderFill = Instance.new("Frame")
+sliderFill.Parent = sliderTrack
+sliderFill.Size = UDim2.new(0, 0, 1, 0)
+sliderFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+sliderFill.BorderSizePixel = 0
+sliderFill.ZIndex = 18
+Instance.new("UICorner", sliderFill).CornerRadius = UDim.new(1, 0)
+addAccentGradient(sliderFill, 0)
+
+local sliderKnob = Instance.new("Frame")
+sliderKnob.Parent = sliderTrack
+sliderKnob.AnchorPoint = Vector2.new(0.5, 0.5)
+sliderKnob.Size = UDim2.new(0, 18, 0, 18)
+sliderKnob.Position = UDim2.new(0, 0, 0.5, 0)
+sliderKnob.BackgroundColor3 = THEME.TEXT
+sliderKnob.BorderSizePixel = 0
+sliderKnob.ZIndex = 19
+Instance.new("UICorner", sliderKnob).CornerRadius = UDim.new(1, 0)
+local knobStroke = Instance.new("UIStroke", sliderKnob)
+knobStroke.Color = THEME.CYAN; knobStroke.Thickness = 2
+
+local MIN_SPEED, MAX_SPEED = 16, 50
+local function setSliderSpeed(val)
+    val = math.clamp(math.floor(val + 0.5), MIN_SPEED, MAX_SPEED)
+    local alpha = (val - MIN_SPEED) / (MAX_SPEED - MIN_SPEED)
+    sliderFill.Size = UDim2.new(alpha, 0, 1, 0)
+    sliderKnob.Position = UDim2.new(alpha, 0, 0.5, 0)
+    speedTitle.Text = "Movement Speed: " .. val .. " / " .. MAX_SPEED
+    applyWalkSpeed(val)
+end
+setSliderSpeed(16)
+
+local sDragging = false
+local sDragInput = nil
+
+local function updateSliderFromX(absX)
+    local trackPos = sliderTrack.AbsolutePosition.X
+    local trackW   = math.max(1, sliderTrack.AbsoluteSize.X)
+    local alpha    = math.clamp((absX - trackPos) / trackW, 0, 1)
+    local val      = MIN_SPEED + alpha * (MAX_SPEED - MIN_SPEED)
+    setSliderSpeed(val)
+end
+
+sliderTrack.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        sDragging = true
+        sDragInput = input
+        updateSliderFromX(input.Position.X)
+    end
+end)
+
+trackConn(UserInputService.InputChanged:Connect(function(input)
+    if sDragging and (input == sDragInput or input.UserInputType == Enum.UserInputType.MouseMovement) then
+        updateSliderFromX(input.Position.X)
+    end
+end))
+
+trackConn(UserInputService.InputEnded:Connect(function(input)
+    if sDragging and (input == sDragInput or input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+        sDragging = false
+        sDragInput = nil
+    end
+end))
+
+-- Noclip Toggle
+local noclipBtn = Instance.new("TextButton")
+noclipBtn.Parent = pageDefault
+noclipBtn.Size = UDim2.new(1, 0, 0, 32)
+noclipBtn.BackgroundColor3 = THEME.BG_SUB
+noclipBtn.BackgroundTransparency = 0.15
+noclipBtn.BorderSizePixel = 0
+noclipBtn.Text = "  👻 Noclip : OFF"
+noclipBtn.TextColor3 = THEME.TEXT
+noclipBtn.Font = Enum.Font.GothamBold
+noclipBtn.TextSize = 11
+noclipBtn.TextXAlignment = Enum.TextXAlignment.Left
+noclipBtn.LayoutOrder = 2
+noclipBtn.ZIndex = 16
+Instance.new("UICorner", noclipBtn).CornerRadius = UDim.new(0, 8)
+
+local noclipDot = Instance.new("Frame")
+noclipDot.Parent = noclipBtn
+noclipDot.Size = UDim2.new(0, 10, 0, 10)
+noclipDot.Position = UDim2.new(1, -20, 0.5, -5)
+noclipDot.BackgroundColor3 = THEME.ROSE
+noclipDot.BorderSizePixel = 0
+noclipDot.ZIndex = 17
+Instance.new("UICorner", noclipDot).CornerRadius = UDim.new(1, 0)
+
+updateNoclipUI = function()
+    noclipBtn.Text = noclipEnabled and "  👻 Noclip : ON" or "  👻 Noclip : OFF"
+    noclipDot.BackgroundColor3 = noclipEnabled and THEME.GREEN or THEME.ROSE
+end
+
+noclipBtn.Activated:Connect(function()
+    setNoclip(not noclipEnabled)
+end)
+
+-- Auto-Typer Toggle
+local autoTypeBtn = Instance.new("TextButton")
+autoTypeBtn.Parent = pageDefault
+autoTypeBtn.Size = UDim2.new(1, 0, 0, 32)
+autoTypeBtn.BackgroundColor3 = THEME.BG_SUB
+autoTypeBtn.BackgroundTransparency = 0.15
+autoTypeBtn.BorderSizePixel = 0
+autoTypeBtn.Text = "  ⌨ Auto-Typer : ON"
+autoTypeBtn.TextColor3 = THEME.TEXT
+autoTypeBtn.Font = Enum.Font.GothamBold
+autoTypeBtn.TextSize = 11
+autoTypeBtn.TextXAlignment = Enum.TextXAlignment.Left
+autoTypeBtn.LayoutOrder = 3
+autoTypeBtn.ZIndex = 16
+Instance.new("UICorner", autoTypeBtn).CornerRadius = UDim.new(0, 8)
+
+local autoTypeDot = Instance.new("Frame")
+autoTypeDot.Parent = autoTypeBtn
+autoTypeDot.Size = UDim2.new(0, 10, 0, 10)
+autoTypeDot.Position = UDim2.new(1, -20, 0.5, -5)
+autoTypeDot.BackgroundColor3 = THEME.GREEN
+autoTypeDot.BorderSizePixel = 0
+autoTypeDot.ZIndex = 17
+Instance.new("UICorner", autoTypeDot).CornerRadius = UDim.new(1, 0)
+
+autoTypeBtn.Activated:Connect(function()
+    autoTypeEnabled = not autoTypeEnabled
+    autoTypeBtn.Text = autoTypeEnabled and "  ⌨ Auto-Typer : ON" or "  ⌨ Auto-Typer : OFF"
+    autoTypeDot.BackgroundColor3 = autoTypeEnabled and THEME.GREEN or THEME.ROSE
+end)
+
+-- Reset Script & Clean Rejoin Row
+local actionRow = Instance.new("Frame")
+actionRow.Parent = pageDefault
+actionRow.Size = UDim2.new(1, 0, 0, 32)
+actionRow.BackgroundTransparency = 1
+actionRow.LayoutOrder = 4
+actionRow.ZIndex = 16
+
+local resetScriptBtn = Instance.new("TextButton")
+resetScriptBtn.Parent = actionRow
+resetScriptBtn.Size = UDim2.new(0.5, -4, 1, 0)
+resetScriptBtn.Position = UDim2.new(0, 0, 0, 0)
+resetScriptBtn.BackgroundColor3 = THEME.VIOLET
+resetScriptBtn.BackgroundTransparency = 0.2
+resetScriptBtn.BorderSizePixel = 0
+resetScriptBtn.Text = "🔄 Reset Script"
+resetScriptBtn.TextColor3 = THEME.TEXT
+resetScriptBtn.Font = Enum.Font.GothamBold
+resetScriptBtn.TextSize = 11
+resetScriptBtn.ZIndex = 17
+Instance.new("UICorner", resetScriptBtn).CornerRadius = UDim.new(0, 8)
+
+local rejoinBtn = Instance.new("TextButton")
+rejoinBtn.Parent = actionRow
+rejoinBtn.Size = UDim2.new(0.5, -4, 1, 0)
+rejoinBtn.Position = UDim2.new(0.5, 4, 0, 0)
+rejoinBtn.BackgroundColor3 = THEME.ROSE
+rejoinBtn.BackgroundTransparency = 0.2
+rejoinBtn.BorderSizePixel = 0
+rejoinBtn.Text = "🚪 Rejoin (Clean)"
+rejoinBtn.TextColor3 = THEME.TEXT
+rejoinBtn.Font = Enum.Font.GothamBold
+rejoinBtn.TextSize = 11
+rejoinBtn.ZIndex = 17
+Instance.new("UICorner", rejoinBtn).CornerRadius = UDim.new(0, 8)
+
+resetScriptBtn.Activated:Connect(function()
+    for cmdStr in pairs(activeLoops) do stopLoop(cmdStr) end
+    for _, p in ipairs(Players:GetPlayers()) do clearCustomHitbox(p) end
+    for key, info in pairs(activePowers) do
+        if info.offCmd and info.offCmd ~= info.base then
+            runIYCommand(info.offCmd, true)
+        end
+        activePowers[key] = nil
+    end
+    setNoclip(false)
+    setSliderSpeed(16)
+    cmdBox.Text = ""
+    if renderActivePage then renderActivePage() end
+    if notify then notify("Elite Labs", "Script reset in this game!") end
+end)
+
+rejoinBtn.Activated:Connect(function()
+    for cmdStr in pairs(activeLoops) do stopLoop(cmdStr) end
+    for _, p in ipairs(Players:GetPlayers()) do clearCustomHitbox(p) end
+    noclipEnabled = false
+    for _, conn in ipairs(scriptConnections) do
+        pcall(function() conn:Disconnect() end)
+    end
+    pcall(function() sg:Destroy() end)
+    local ok = pcall(function()
+        TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
+    end)
+    if not ok then
+        pcall(function() TeleportService:Teleport(game.PlaceId, LP) end)
+    end
+end)
+
+-- ============================================================
+--  TAB 2: ⚡ POWERS (FULL CORRECTED LIST & USER GUIDE)
 -- ============================================================
 local POWERS_GUIDE = {
-    { cmd = "fly",             desc = "Fly around the map (use unfly to stop)",           instant = true  },
-    { cmd = "noclip",          desc = "Walk through walls & objects (clip to stop)",      instant = true  },
-    { cmd = "hitbox ",         desc = "Ex: hitbox nith 2000 (Tap to fill in bar)",        instant = false },
-    { cmd = "ws 50",           desc = "WalkSpeed boost (default is 16)",                  instant = true  },
-    { cmd = "jp 100",          desc = "JumpPower boost (default is 50)",                  instant = true  },
-    { cmd = "esp",             desc = "See all players through walls (unesp to stop)",    instant = true  },
-    { cmd = "infjump",         desc = "Infinite jump in mid-air (uninfjump to stop)",     instant = true  },
-    { cmd = "fullbright",      desc = "Remove darkness / full map visibility",            instant = true  },
-    { cmd = "invis",           desc = "Make character invisible (vis to undo)",           instant = true  },
-    { cmd = "to ",             desc = "Teleport to player. Ex: to nith (Tap to fill)",    instant = false },
-    { cmd = "god",             desc = "God mode / semi-invincible (ungod to undo)",       instant = true  },
-    { cmd = "rejoin",          desc = "Quickly rejoin the current server",                instant = true  },
+    { cmd = "fly",             desc = "Fly anywhere (unfly to stop)",                 instant = true  },
+    { cmd = "vfly",            desc = "Vehicle fly (unvfly to stop)",                 instant = true  },
+    { cmd = "noclip",          desc = "Walk through walls (clip to stop)",            instant = true  },
+    { cmd = "goto ",           desc = "Teleport to player. Ex: goto nith",            instant = false },
+    { cmd = "bring ",          desc = "Bring player to you. Ex: bring nith",          instant = false },
+    { cmd = "hitbox ",         desc = "White hitbox + red legs. Ex: hitbox nith 20",  instant = false },
+    { cmd = "esp",             desc = "See players through walls (unesp to stop)",    instant = true  },
+    { cmd = "chams",           desc = "Highlight players (unchams to stop)",          instant = true  },
+    { cmd = "infjump",         desc = "Infinite air jump (uninfjump to stop)",        instant = true  },
+    { cmd = "god",             desc = "Semi-god mode (ungod to stop)",                instant = true  },
+    { cmd = "invisible",       desc = "Turn invisible (visible to undo)",             instant = true  },
+    { cmd = "fullbright",      desc = "Remove darkness (unfullbright to undo)",       instant = true  },
+    { cmd = "tpwalk 2",        desc = "Teleport walk boost (untpwalk to stop)",       instant = true  },
+    { cmd = "jp 100",          desc = "JumpPower boost (default 50)",                 instant = true  },
+    { cmd = "fling ",          desc = "Fling target player. Ex: fling nith",          instant = false },
+    { cmd = "view ",           desc = "Spectate player. Ex: view nith (unview)",      instant = false },
+    { cmd = "float",           desc = "Float platform under feet (unfloat)",          instant = true  },
+    { cmd = "spin",            desc = "Spin character fast (unspin to stop)",         instant = true  },
+    { cmd = "xray",            desc = "See through map walls (unxray to stop)",       instant = true  },
+    { cmd = "swim",            desc = "Swim in air (unswim to stop)",                 instant = true  },
+    { cmd = "btools",          desc = "Give building tools (client side)",            instant = true  },
+    { cmd = "dex",             desc = "Open Dex Explorer",                            instant = true  },
 }
+
+local AUTOTYPE_WORDS = {}
+for _, item in ipairs(POWERS_GUIDE) do
+    table.insert(AUTOTYPE_WORDS, item.cmd)
+end
+for _, offCmd in pairs(POWER_PAIRS) do
+    if not offCmd:find(" ") then
+        table.insert(AUTOTYPE_WORDS, offCmd)
+    end
+end
+
+local lastTextLen = 0
+local isAutoFilling = false
+cmdBox:GetPropertyChangedSignal("Text"):Connect(function()
+    if isAutoFilling or not autoTypeEnabled then
+        lastTextLen = #cmdBox.Text
+        return
+    end
+    local txt = cmdBox.Text
+    if #txt > lastTextLen and #txt >= 3 and not txt:find(" ") then
+        local lowerTxt = txt:lower()
+        local matches = {}
+        for _, word in ipairs(AUTOTYPE_WORDS) do
+            if word:lower():sub(1, #lowerTxt) == lowerTxt and word:lower() ~= lowerTxt then
+                table.insert(matches, word)
+            end
+        end
+        if #matches == 1 then
+            isAutoFilling = true
+            cmdBox.Text = matches[1]
+            cmdBox.CursorPosition = #matches[1] + 1
+            isAutoFilling = false
+        end
+    end
+    lastTextLen = #cmdBox.Text
+end)
 
 for idx, item in ipairs(POWERS_GUIDE) do
     local card = Instance.new("Frame")
@@ -726,14 +1159,16 @@ for idx, item in ipairs(POWERS_GUIDE) do
         if item.instant then
             runIYCommand(item.cmd)
         else
+            isAutoFilling = true
             cmdBox.Text = item.cmd
+            isAutoFilling = false
             pcall(function() cmdBox:CaptureFocus() end)
         end
     end)
 end
 
 -- ============================================================
---  TAB 2: 🟢 ACTIVE POWERS (GREEN DOT + AUTO-RESPAWN LOOP + OFF)
+--  TAB 3: 🟢 ACTIVE POWERS (GREEN DOT + AUTO-RESPAWN LOOP + OFF)
 -- ============================================================
 renderActivePage = function()
     for _, ch in ipairs(pageActive:GetChildren()) do
@@ -753,7 +1188,6 @@ renderActivePage = function()
         row.ZIndex = 16
         Instance.new("UICorner", row).CornerRadius = UDim.new(0, 8)
 
-        -- Glowing Green Active Dot
         local dot = Instance.new("Frame")
         dot.Parent = row
         dot.Size = UDim2.new(0, 9, 0, 9)
@@ -776,7 +1210,6 @@ renderActivePage = function()
         cmdLbl.TextTruncate = Enum.TextTruncate.AtEnd
         cmdLbl.ZIndex = 17
 
-        -- Auto-Respawn Loop Toggle (🔁)
         local isLooping = (activeLoops[info.fullCmd] ~= nil)
         local loopBtn = Instance.new("TextButton")
         loopBtn.Parent = row
@@ -801,7 +1234,6 @@ renderActivePage = function()
             renderActivePage()
         end)
 
-        -- OFF Button
         local offBtn = Instance.new("TextButton")
         offBtn.Parent = row
         offBtn.Size = UDim2.new(0, 36, 0, 22)
@@ -819,14 +1251,20 @@ renderActivePage = function()
         offBtn.Activated:Connect(function()
             stopLoop(info.fullCmd)
             activePowers[key] = nil
-            if info.offCmd and info.offCmd ~= info.base then
+            if info.base == "noclip" then
+                setNoclip(false)
+            elseif info.base == "hitbox" then
+                for _, p in ipairs(Players:GetPlayers()) do
+                    clearCustomHitbox(p)
+                end
+            elseif info.offCmd and info.offCmd ~= info.base then
                 runIYCommand(info.offCmd, true)
             end
             renderActivePage()
         end)
     end
 
-    tabActiveBtn.Text = "🟢 Active (" .. count .. ")"
+    tabActiveBtn.Text = "🟢 Active(" .. count .. ")"
 
     if count == 0 then
         local emptyLbl = Instance.new("TextLabel")
@@ -845,7 +1283,7 @@ end
 renderActivePage()
 
 -- ============================================================
---  TAB 3: 👑 CREDITS & RULES (ELITE LABS)
+--  TAB 4: 👑 CREDITS & RULES (ELITE LABS)
 -- ============================================================
 local function makeCreditCard(order, height, titleText, titleColor, bodyText)
     local c = Instance.new("Frame")
@@ -886,21 +1324,20 @@ local function makeCreditCard(order, height, titleText, titleColor, bodyText)
 end
 
 makeCreditCard(
-    1, 50,
+    1, 52,
     "👑 ELITE LABS — CREATORS",
     THEME.GOLD,
     "Built & Designed by:  NANI  •  NITHISH  •  SEYAL\nPowered by Infinite Yield Smart Glass Engine"
 )
 
 makeCreditCard(
-    2, 92,
+    2, 96,
     "⚠ RULES & REGULATIONS (USE AT YOUR OWN RISK)",
     THEME.ROSE,
     "1. Use this script strictly at your own risk.\n2. Elite Labs is not responsible for any game bans or kicks.\n3. Do not abuse or ruin others' gameplay unnecessarily.\n4. Tap 🔁 in Active tab to auto-reapply hitbox on respawn."
 )
 
--- Default active tab
-switchTab("powers")
+switchTab("default")
 
 -- ============================================================
 --  COMMAND SUBMISSION
@@ -909,7 +1346,9 @@ local function submitCommand()
     local str = tostring(cmdBox.Text):gsub("^%s+", ""):gsub("%s+$", "")
     if str == "" then return end
     runIYCommand(str)
+    isAutoFilling = true
     cmdBox.Text = ""
+    isAutoFilling = false
 end
 
 runBtn.Activated:Connect(submitCommand)
@@ -968,7 +1407,7 @@ headerDrag.InputBegan:Connect(function(input)
     end
 end)
 
-UserInputService.InputChanged:Connect(function(input)
+trackConn(UserInputService.InputChanged:Connect(function(input)
     if pDragging and (input == pDragInput or input.UserInputType == Enum.UserInputType.MouseMovement) then
         local delta = input.Position - pStartTouch
         local vp = workspace.CurrentCamera.ViewportSize
@@ -978,19 +1417,19 @@ UserInputService.InputChanged:Connect(function(input)
         local newY = math.clamp(pStartPos.Y + delta.Y, halfH + 6, math.max(halfH + 6, vp.Y - halfH - 6))
         panel.Position = UDim2.new(0, newX, 0, newY)
     end
-end)
+end))
 
-UserInputService.InputEnded:Connect(function(input)
+trackConn(UserInputService.InputEnded:Connect(function(input)
     if pDragging and (input == pDragInput or input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
         pDragging = false
         pDragInput = nil
         gripPill.BackgroundColor3 = THEME.TEXT_DIM
         gripPill.BackgroundTransparency = 0.35
     end
-end)
+end))
 
 -- ============================================================
---  FIXED SMOOTH GLOBAL DRAG + TAP FOR FLOATING "F" BUTTON
+--  SMOOTH GLOBAL DRAG + TAP FOR FLOATING "F" BUTTON
 -- ============================================================
 local fDragging, fMoved = false, false
 local fDragInput, fStartTouch, fStartPos
@@ -1015,7 +1454,7 @@ touchBar.InputBegan:Connect(function(input)
     end
 end)
 
-UserInputService.InputChanged:Connect(function(input)
+trackConn(UserInputService.InputChanged:Connect(function(input)
     if fDragging and (input == fDragInput or input.UserInputType == Enum.UserInputType.MouseMovement) then
         local delta = input.Position - fStartTouch
         if not fMoved and (math.abs(delta.X) > DRAG_THRESHOLD or math.abs(delta.Y) > DRAG_THRESHOLD) then
@@ -1028,15 +1467,15 @@ UserInputService.InputChanged:Connect(function(input)
             touchBar.Position = UDim2.new(0, newX, 0, newY)
         end
     end
-end)
+end))
 
-UserInputService.InputEnded:Connect(function(input)
+trackConn(UserInputService.InputEnded:Connect(function(input)
     if fDragging and (input == fDragInput or input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
         if not fMoved then tryOpenFromF() end
         fDragging = false
         fDragInput = nil
     end
-end)
+end))
 
 -- Auto open first time
 touchBar.Visible = true
@@ -1045,4 +1484,4 @@ task.spawn(function()
     openPanel()
 end)
 
-if notify then notify("Elite Labs", "Ready! Created by NANI • NITHISH • SEYAL") end
+if notify then notify("Elite Labs", "v2.1 Ready! Created by NANI • NITHISH • SEYAL") end
