@@ -17,7 +17,7 @@ if not IY_LOADED then
 end
 
 -- ============================================================
---  PART 2: GLASS OVERLAY + TOUCH BAR + EXTRA BUTTONS
+--  PART 2: GLASS OVERLAY
 -- ============================================================
 local Players          = game:GetService("Players")
 local RunService       = game:GetService("RunService")
@@ -28,7 +28,6 @@ local CoreGui          = game:GetService("CoreGui")
 
 local LP = Players.LocalPlayer
 
--- ---------- Theme ----------
 local GLASS_BG       = Color3.fromRGB(22, 22, 28)
 local GLASS_BG_T     = 0.22
 local GLASS_STROKE   = Color3.fromRGB(255, 255, 255)
@@ -39,7 +38,6 @@ local TEXT_COL       = Color3.fromRGB(245, 245, 250)
 local SUB_BG         = Color3.fromRGB(40, 40, 48)
 local SUB_BG_T       = 0.35
 
--- ---------- Helpers ----------
 local function makeGlass(parent, size, pos, radius)
     local f = Instance.new("Frame")
     f.Parent = parent
@@ -90,9 +88,7 @@ local function setToggle(btn, state)
     btn.BackgroundColor3 = state and ACCENT_ON or ACCENT_OFF
 end
 
--- ============================================================
---  ScreenGui
--- ============================================================
+-- ---------- ScreenGui ----------
 local sg = Instance.new("ScreenGui")
 sg.Name = "IY_GlassOverlay"
 sg.ResetOnSpawn = false
@@ -103,80 +99,29 @@ pcall(function()
 end)
 
 -- ============================================================
---  1) FLOATING TOUCH BAR ("A") — TextButton (Best touch support!)
+--  FLOATING "B" BUTTON (Frame + Label)
 -- ============================================================
-local touchBar = Instance.new("TextButton")
-touchBar.Name = "GlassAButton"
-touchBar.Parent = sg
-touchBar.Size = UDim2.new(0, 64, 0, 64)
-touchBar.Position = UDim2.new(1, -84, 0.35, -32)
-touchBar.BackgroundColor3 = GLASS_BG
-touchBar.BackgroundTransparency = GLASS_BG_T
-touchBar.BorderSizePixel = 0
-touchBar.Text = "A"
-touchBar.TextColor3 = TEXT_COL
-touchBar.Font = Enum.Font.GothamBold
-touchBar.TextSize = 26
-touchBar.AutoButtonColor = true
-touchBar.Active = true
+local touchBar = makeGlass(sg, UDim2.new(0, 64, 0, 64), UDim2.new(1, -84, 0.35, -32), 32)
+touchBar.Name = "B_Floating"
+touchBar.Active = false
 touchBar.ZIndex = 50
 
-local tbc = Instance.new("UICorner")
-tbc.CornerRadius = UDim.new(1, 0)
-tbc.Parent = touchBar
+local tbc = touchBar:FindFirstChildOfClass("UICorner")
+if tbc then tbc.CornerRadius = UDim.new(1, 0) end
 
-local tbs = Instance.new("UIStroke")
-tbs.Color = GLASS_STROKE
-tbs.Transparency = GLASS_STROKE_T
-tbs.Thickness = 1.5
-tbs.Parent = touchBar
-
-local openPanel
-local barDragging = false
-local barMoved = false
-local barStart, barStartPos
-
-touchBar.InputBegan:Connect(function(i)
-    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-        barDragging = true
-        barMoved = false
-        barStart = i.Position
-        barStartPos = touchBar.Position
-    end
-end)
-
-touchBar.InputChanged:Connect(function(i)
-    if not barDragging then return end
-    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement then
-        local d = i.Position - barStart
-        if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then
-            barMoved = true
-        end
-        if barMoved then
-            touchBar.Position = UDim2.new(
-                barStartPos.X.Scale, barStartPos.X.Offset + d.X,
-                barStartPos.Y.Scale, barStartPos.Y.Offset + d.Y
-            )
-        end
-    end
-end)
-
-touchBar.InputEnded:Connect(function(i)
-    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-        if barDragging and not barMoved then
-            if openPanel then openPanel() end
-        end
-        barDragging = false
-    end
-end)
-
--- Backup: TextButton click also fires open
-touchBar.MouseButton1Click:Connect(function()
-    if openPanel then openPanel() end
-end)
+local barIcon = Instance.new("TextLabel")
+barIcon.Parent = touchBar
+barIcon.Size = UDim2.fromScale(1, 1)
+barIcon.BackgroundTransparency = 1
+barIcon.Text = "B"                  -- Changed to "B"
+barIcon.TextColor3 = TEXT_COL
+barIcon.Font = Enum.Font.GothamBold
+barIcon.TextSize = 26
+barIcon.ZIndex = 51
+barIcon.Active = false
 
 -- ============================================================
---  2) FULL GLASS PANEL
+--  FULL GLASS PANEL
 -- ============================================================
 local panel = makeGlass(sg, UDim2.new(0, 330, 0, 560), UDim2.new(0.5, -165, 0.5, -280), 22)
 panel.Visible = false
@@ -238,7 +183,7 @@ cmdBox.FocusLost:Connect(function(enter)
     end
 end)
 
--- Feature buttons grid
+-- Grid buttons
 local grid = Instance.new("Frame")
 grid.Parent = panel
 grid.Position = UDim2.new(0, 12, 0, 92)
@@ -309,7 +254,6 @@ local noclipBtn = makeBtn(grid, "Noclip: OFF", UDim2.new(0, 96, 0, 44), function
     end
 end)
 
--- RESET
 makeBtn(grid, "Reset", UDim2.new(0, 96, 0, 44), function()
     local c = LP.Character
     if c then
@@ -318,7 +262,6 @@ makeBtn(grid, "Reset", UDim2.new(0, 96, 0, 44), function()
     end
 end)
 
--- SERVER HOP
 makeBtn(grid, "Server Hop", UDim2.new(0, 96, 0, 44), function()
     local ok, servers = pcall(function()
         return HttpService:JSONDecode(game:HttpGet(
@@ -336,7 +279,6 @@ makeBtn(grid, "Server Hop", UDim2.new(0, 96, 0, 44), function()
     TeleportService:Teleport(game.PlaceId)
 end)
 
--- TP TOOL
 makeBtn(grid, "TP Tool", UDim2.new(0, 96, 0, 44), function()
     if execCmd then pcall(execCmd, "tptool") end
 end)
@@ -387,7 +329,7 @@ local function applyHitbox(plr)
     hitboxList[plr.Name] = { part = part, conn = conn }
 end
 
--- Player list (alphabetical)
+-- Player list
 local playerListFrame = Instance.new("ScrollingFrame")
 playerListFrame.Parent = panel
 playerListFrame.Position = UDim2.new(0, 12, 0, 400)
@@ -512,7 +454,7 @@ local cancelBtn = makeSmallBtn("Cancel", function()
     end
 end)
 
--- auto reapply on respawn
+-- auto reapply
 local function hookRespawn(plr)
     plr.CharacterAdded:Connect(function()
         task.wait(1)
@@ -527,33 +469,82 @@ for _, p in ipairs(Players:GetPlayers()) do hookRespawn(p) end
 Players.PlayerAdded:Connect(hookRespawn)
 
 -- ============================================================
---  OPEN PANEL FUNCTION
+--  OPEN / MINIMIZE LOGIC
 -- ============================================================
-openPanel = function()
+local function openPanel()
     panel.Visible = true
     panel.ZIndex = 30
     touchBar.Visible = false
     refreshPlayerList()
 end
 
--- ============================================================
---  MINIMIZE (tap empty panel background)
--- ============================================================
+local function closePanel()
+    panel.Visible = false
+    touchBar.Visible = true
+end
+
+closeBtn.MouseButton1Click:Connect(closePanel)
+
 panel.InputBegan:Connect(function(i)
     if (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1)
         and i.Target == panel then
-        panel.Visible = false
-        touchBar.Visible = true
+        closePanel()
     end
 end)
 
 -- ============================================================
---  AUTO OPEN FIRST TIME + SHOW "A" BAR AFTER CLOSE
+--  🔥 UNIVERSAL TOUCH DETECT FOR "B" BUTTON
+-- ============================================================
+local function isPointInsideB(pos)
+    if not touchBar.Visible then return false end
+    local abs = touchBar.AbsolutePosition
+    local size = touchBar.AbsoluteSize
+    return pos.X >= abs.X - 10 and pos.X <= abs.X + size.X + 10
+       and pos.Y >= abs.Y - 10 and pos.Y <= abs.Y + size.Y + 10
+end
+
+local lastTouch = 0
+UserInputService.InputBegan:Connect(function(input, gp)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        local pos = input.Position
+        if isPointInsideB(pos) then
+            local now = tick()
+            if now - lastTouch > 0.4 then
+                lastTouch = now
+                openPanel()
+            end
+        end
+    end
+end)
+
+-- Drag support for "B" button
+local dragging, dragStart, startPos
+touchBar.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = i.Position
+        startPos = touchBar.Position
+    end
+end)
+touchBar.InputChanged:Connect(function(i)
+    if dragging and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement) then
+        local d = i.Position - dragStart
+        if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then
+            touchBar.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+        end
+    end
+end)
+touchBar.InputEnded:Connect(function()
+    dragging = false
+end)
+
+-- ============================================================
+--  AUTO OPEN FIRST TIME
 -- ============================================================
 touchBar.Visible = false
 task.spawn(function()
     task.wait(0.5)
-    openPanel()  -- First time auto open!
+    openPanel()
 end)
 
-if notify then notify("IY Glass", "Opened! Close & tap 'A' to reopen.") end
+if notify then notify("IY Glass", "Opened! Close & tap B to reopen.") end
