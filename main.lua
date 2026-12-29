@@ -103,14 +103,13 @@ pcall(function()
 end)
 
 -- ============================================================
---  1) FLOATING TOUCH BAR (IY Circle) — FIXED TOUCH
+--  1) FLOATING TOUCH BAR (IY Circle) — 100% FIXED TOUCH + DRAG
 -- ============================================================
 local touchBar = makeGlass(sg, UDim2.new(0, 64, 0, 64), UDim2.new(1, -84, 0.35, -32), 32)
 touchBar.Active = true
 touchBar.ZIndex = 50
 touchBar.ClipsDescendants = false
 
--- circular look
 local tbCorner = touchBar:FindFirstChildOfClass("UICorner")
 if tbCorner then tbCorner.CornerRadius = UDim.new(1, 0) end
 
@@ -124,57 +123,51 @@ barIcon.Font = Enum.Font.GothamBold
 barIcon.TextSize = 20
 barIcon.ZIndex = 51
 barIcon.Active = false
+barIcon.TextEditable = false
 
--- open panel variable (will be defined later)
 local openPanel
+local dragging = false
+local dragMoved = false
+local dragStart = nil
+local startPos = nil
 
--- FIXED: Use InputBegan (works on touch & mouse) instead of MouseButton1Click
-local barDrag = false
-local barStart, barStartPos
-
-touchBar.InputBegan:Connect(function(i)
-    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-        barDrag = true
-        barStart = i.Position
-        barStartPos = touchBar.Position
-        -- fire open on release if not dragged
-        local released = false
-        local moved = false
-        local conn
-        conn = i.Changed:Connect(function()
-            if i.UserInputState == Enum.UserInputState.End then
-                released = true
-                if not moved and openPanel then
-                    openPanel()
-                end
-                if conn then conn:Disconnect() end
-            end
-        end)
+-- Touch Start
+touchBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragMoved = false
+        dragStart = input.Position
+        startPos = touchBar.Position
     end
 end)
 
-touchBar.InputChanged:Connect(function(i)
-    if barDrag and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement) then
-        local d = i.Position - barStart
-        if math.abs(d.X) > 5 or math.abs(d.Y) > 5 then
-            barDrag = "moved"
+-- Touch Move / Drag
+touchBar.InputChanged:Connect(function(input)
+    if not dragging then return end
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        if math.abs(delta.X) > 8 or math.abs(delta.Y) > 8 then
+            dragMoved = true
         end
-        if barDrag == "moved" then
+        if dragMoved then
             touchBar.Position = UDim2.new(
-                barStartPos.X.Scale, barStartPos.X.Offset + d.X,
-                barStartPos.Y.Scale, barStartPos.Y.Offset + d.Y
+                startPos.X.Scale, startPos.X.Offset + delta.X,
+                startPos.Y.Scale, startPos.Y.Offset + delta.Y
             )
         end
     end
 end)
 
-touchBar.InputEnded:Connect(function()
-    barDrag = false
-end)
-
--- fallback for simple tap (in case InputBegan state weird on some devices)
-touchBar.MouseButton1Click:Connect(function()
-    if openPanel then openPanel() end
+-- Touch End (Tap Detection)
+touchBar.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        if dragging and not dragMoved then
+            -- Simple Tap!
+            if openPanel then openPanel() end
+        end
+        dragging = false
+        dragMoved = false
+    end
 end)
 
 -- ============================================================
@@ -529,7 +522,7 @@ for _, p in ipairs(Players:GetPlayers()) do hookRespawn(p) end
 Players.PlayerAdded:Connect(hookRespawn)
 
 -- ============================================================
---  OPEN PANEL FUNCTION (assigned to openPanel var)
+--  OPEN PANEL FUNCTION
 -- ============================================================
 openPanel = function()
     panel.Visible = true
