@@ -1,11 +1,10 @@
 --[[
     INFINITE YIELD — GLASS MOBILE EDITION (Single Script)
-    Host this file on GitHub and run:
-    loadstring(game:HttpGet("https://raw.githubusercontent.com/YOURUSER/YOURREPO/main/main.lua"))()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/nithish-dev0364/iy-glass/main/main.lua"))()
 ]]
 
 -- ============================================================
---  PART 1: LOAD ORIGINAL INFINITE YIELD (all old features)
+--  PART 1: LOAD ORIGINAL INFINITE YIELD
 -- ============================================================
 if not IY_LOADED then
     local ok, err = pcall(function()
@@ -14,18 +13,18 @@ if not IY_LOADED then
     if not ok then
         warn("[IY Glass] Failed to load base IY: " .. tostring(err))
     end
-    task.wait(1.5) -- wait for IY globals (execCmd, notify, etc.)
+    task.wait(1.5)
 end
 
 -- ============================================================
 --  PART 2: GLASS OVERLAY + TOUCH BAR + EXTRA BUTTONS
 -- ============================================================
-local Players            = game:GetService("Players")
-local RunService         = game:GetService("RunService")
-local TeleportService    = game:GetService("TeleportService")
-local HttpService        = game:GetService("HttpService")
-local UserInputService   = game:GetService("UserInputService")
-local CoreGui            = game:GetService("CoreGui")
+local Players          = game:GetService("Players")
+local RunService       = game:GetService("RunService")
+local TeleportService  = game:GetService("TeleportService")
+local HttpService      = game:GetService("HttpService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui          = game:GetService("CoreGui")
 
 local LP = Players.LocalPlayer
 
@@ -34,8 +33,8 @@ local GLASS_BG       = Color3.fromRGB(22, 22, 28)
 local GLASS_BG_T     = 0.22
 local GLASS_STROKE   = Color3.fromRGB(255, 255, 255)
 local GLASS_STROKE_T = 0.78
-local ACCENT_ON      = Color3.fromRGB(46, 204, 113)   -- green = ON
-local ACCENT_OFF     = Color3.fromRGB(110, 110, 122)  -- grey  = OFF
+local ACCENT_ON      = Color3.fromRGB(46, 204, 113)
+local ACCENT_OFF     = Color3.fromRGB(110, 110, 122)
 local TEXT_COL       = Color3.fromRGB(245, 245, 250)
 local SUB_BG         = Color3.fromRGB(40, 40, 48)
 local SUB_BG_T       = 0.35
@@ -74,6 +73,7 @@ local function makeBtn(parent, text, size, onClick)
     b.TextSize = 13
     b.AutoButtonColor = true
     b.ZIndex = 22
+    b.Active = true
     local c = Instance.new("UICorner")
     c.CornerRadius = UDim.new(0, 14)
     c.Parent = b
@@ -90,7 +90,9 @@ local function setToggle(btn, state)
     btn.BackgroundColor3 = state and ACCENT_ON or ACCENT_OFF
 end
 
--- ---------- ScreenGui ----------
+-- ============================================================
+--  ScreenGui
+-- ============================================================
 local sg = Instance.new("ScreenGui")
 sg.Name = "IY_GlassOverlay"
 sg.ResetOnSpawn = false
@@ -101,39 +103,79 @@ pcall(function()
 end)
 
 -- ============================================================
---  1) FLOATING TOUCH BAR (small, right side)
+--  1) FLOATING TOUCH BAR (IY Circle) — FIXED TOUCH
 -- ============================================================
-local touchBar = makeGlass(sg, UDim2.new(0, 54, 0, 54), UDim2.new(1, -74, 0.5, -27), 27)
+local touchBar = makeGlass(sg, UDim2.new(0, 64, 0, 64), UDim2.new(1, -84, 0.35, -32), 32)
 touchBar.Active = true
+touchBar.ZIndex = 50
+touchBar.ClipsDescendants = false
+
+-- circular look
+local tbCorner = touchBar:FindFirstChildOfClass("UICorner")
+if tbCorner then tbCorner.CornerRadius = UDim.new(1, 0) end
 
 local barIcon = Instance.new("TextLabel")
 barIcon.Parent = touchBar
 barIcon.Size = UDim2.fromScale(1, 1)
 barIcon.BackgroundTransparency = 1
-barIcon.Text = "⚙"
+barIcon.Text = "IY"
 barIcon.TextColor3 = TEXT_COL
 barIcon.Font = Enum.Font.GothamBold
-barIcon.TextSize = 26
-barIcon.ZIndex = 22
+barIcon.TextSize = 20
+barIcon.ZIndex = 51
+barIcon.Active = false
 
--- draggable touch bar
-do
-    local dragging, dragStart, startPos
-    touchBar.InputBegan:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-            dragging = true; dragStart = i.Position; startPos = touchBar.Position
-            i.Changed:Connect(function()
-                if i.UserInputState == Enum.UserInputState.End then dragging = false end
-            end)
+-- open panel variable (will be defined later)
+local openPanel
+
+-- FIXED: Use InputBegan (works on touch & mouse) instead of MouseButton1Click
+local barDrag = false
+local barStart, barStartPos
+
+touchBar.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+        barDrag = true
+        barStart = i.Position
+        barStartPos = touchBar.Position
+        -- fire open on release if not dragged
+        local released = false
+        local moved = false
+        local conn
+        conn = i.Changed:Connect(function()
+            if i.UserInputState == Enum.UserInputState.End then
+                released = true
+                if not moved and openPanel then
+                    openPanel()
+                end
+                if conn then conn:Disconnect() end
+            end
+        end)
+    end
+end)
+
+touchBar.InputChanged:Connect(function(i)
+    if barDrag and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement) then
+        local d = i.Position - barStart
+        if math.abs(d.X) > 5 or math.abs(d.Y) > 5 then
+            barDrag = "moved"
         end
-    end)
-    touchBar.InputChanged:Connect(function(i)
-        if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
-            local d = i.Position - dragStart
-            touchBar.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+        if barDrag == "moved" then
+            touchBar.Position = UDim2.new(
+                barStartPos.X.Scale, barStartPos.X.Offset + d.X,
+                barStartPos.Y.Scale, barStartPos.Y.Offset + d.Y
+            )
         end
-    end)
-end
+    end
+end)
+
+touchBar.InputEnded:Connect(function()
+    barDrag = false
+end)
+
+-- fallback for simple tap (in case InputBegan state weird on some devices)
+touchBar.MouseButton1Click:Connect(function()
+    if openPanel then openPanel() end
+end)
 
 -- ============================================================
 --  2) FULL GLASS PANEL
@@ -141,6 +183,7 @@ end
 local panel = makeGlass(sg, UDim2.new(0, 330, 0, 560), UDim2.new(0.5, -165, 0.5, -280), 22)
 panel.Visible = false
 panel.Active = true
+panel.ZIndex = 30
 
 local panelTitle = Instance.new("TextLabel")
 panelTitle.Parent = panel
@@ -152,7 +195,7 @@ panelTitle.TextColor3 = TEXT_COL
 panelTitle.Font = Enum.Font.GothamBold
 panelTitle.TextSize = 16
 panelTitle.TextXAlignment = Enum.TextXAlignment.Left
-panelTitle.ZIndex = 22
+panelTitle.ZIndex = 32
 
 local closeBtn = Instance.new("TextButton")
 closeBtn.Parent = panel
@@ -163,13 +206,14 @@ closeBtn.Text = "✕"
 closeBtn.TextColor3 = TEXT_COL
 closeBtn.Font = Enum.Font.GothamBold
 closeBtn.TextSize = 18
-closeBtn.ZIndex = 25
+closeBtn.ZIndex = 35
+closeBtn.Active = true
 closeBtn.MouseButton1Click:Connect(function()
     panel.Visible = false
     touchBar.Visible = true
 end)
 
--- Command bar (tap -> mobile keyboard opens)
+-- Command bar
 local cmdBox = Instance.new("TextBox")
 cmdBox.Parent = panel
 cmdBox.Size = UDim2.new(1, -24, 0, 38)
@@ -184,7 +228,8 @@ cmdBox.TextColor3 = TEXT_COL
 cmdBox.Font = Enum.Font.Gotham
 cmdBox.TextSize = 14
 cmdBox.ClearTextOnFocus = false
-cmdBox.ZIndex = 22
+cmdBox.ZIndex = 32
+cmdBox.Active = true
 local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 12); cc.Parent = cmdBox
 local cs = Instance.new("UIStroke"); cs.Color = GLASS_STROKE; cs.Transparency = 0.85; cs.Parent = cmdBox
 
@@ -195,13 +240,13 @@ cmdBox.FocusLost:Connect(function(enter)
     end
 end)
 
--- ---------- Feature buttons grid ----------
+-- Feature buttons grid
 local grid = Instance.new("Frame")
 grid.Parent = panel
 grid.Position = UDim2.new(0, 12, 0, 92)
 grid.Size = UDim2.new(1, -24, 0, 300)
 grid.BackgroundTransparency = 1
-grid.ZIndex = 21
+grid.ZIndex = 31
 
 local gridLayout = Instance.new("UIGridLayout")
 gridLayout.Parent = grid
@@ -212,7 +257,7 @@ gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 local state = { fly = false, noclip = false, hitboxOn = false, hitboxSize = 1000 }
 local flyBV, flyBG, flyConn, noclipConn
 
--- 3) FLY
+-- FLY
 local flyBtn = makeBtn(grid, "Fly: OFF", UDim2.new(0, 96, 0, 44), function()
     state.fly = not state.fly
     setToggle(flyBtn, state.fly)
@@ -247,7 +292,7 @@ local flyBtn = makeBtn(grid, "Fly: OFF", UDim2.new(0, 96, 0, 44), function()
     end
 end)
 
--- 4) NOCLIP
+-- NOCLIP
 local noclipBtn = makeBtn(grid, "Noclip: OFF", UDim2.new(0, 96, 0, 44), function()
     state.noclip = not state.noclip
     setToggle(noclipBtn, state.noclip)
@@ -266,7 +311,7 @@ local noclipBtn = makeBtn(grid, "Noclip: OFF", UDim2.new(0, 96, 0, 44), function
     end
 end)
 
--- 5) RESET
+-- RESET
 makeBtn(grid, "Reset", UDim2.new(0, 96, 0, 44), function()
     local c = LP.Character
     if c then
@@ -275,7 +320,7 @@ makeBtn(grid, "Reset", UDim2.new(0, 96, 0, 44), function()
     end
 end)
 
--- 6) SERVER HOP
+-- SERVER HOP
 makeBtn(grid, "Server Hop", UDim2.new(0, 96, 0, 44), function()
     local ok, servers = pcall(function()
         return HttpService:JSONDecode(game:HttpGet(
@@ -293,13 +338,13 @@ makeBtn(grid, "Server Hop", UDim2.new(0, 96, 0, 44), function()
     TeleportService:Teleport(game.PlaceId)
 end)
 
--- 7) TP TOOL
+-- TP TOOL
 makeBtn(grid, "TP Tool", UDim2.new(0, 96, 0, 44), function()
     if execCmd then pcall(execCmd, "tptool") end
 end)
 
 -- ============================================================
---  8) HITBOX SYSTEM (alphabetical, auto reapply on respawn)
+--  HITBOX SYSTEM
 -- ============================================================
 local HB_PREFIX = "IY_HB_"
 local hitboxList = {}
@@ -344,7 +389,7 @@ local function applyHitbox(plr)
     hitboxList[plr.Name] = { part = part, conn = conn }
 end
 
--- 9) Alphabetical player list
+-- Player list (alphabetical)
 local playerListFrame = Instance.new("ScrollingFrame")
 playerListFrame.Parent = panel
 playerListFrame.Position = UDim2.new(0, 12, 0, 400)
@@ -354,7 +399,7 @@ playerListFrame.BackgroundTransparency = SUB_BG_T
 playerListFrame.BorderSizePixel = 0
 playerListFrame.ScrollBarThickness = 6
 playerListFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
-playerListFrame.ZIndex = 21
+playerListFrame.ZIndex = 31
 local plc = Instance.new("UICorner"); plc.CornerRadius = UDim.new(0, 12); plc.Parent = playerListFrame
 local plLayout = Instance.new("UIListLayout"); plLayout.Parent = playerListFrame
 plLayout.SortOrder = Enum.SortOrder.Name
@@ -385,7 +430,8 @@ local function refreshPlayerList()
         b.TextColor3 = TEXT_COL
         b.Font = Enum.Font.Gotham
         b.TextSize = 13
-        b.ZIndex = 22
+        b.ZIndex = 32
+        b.Active = true
         local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = b
 
         b.MouseButton1Click:Connect(function()
@@ -409,13 +455,13 @@ Players.PlayerRemoving:Connect(function(p)
     refreshPlayerList()
 end)
 
--- Hitbox controls row: Size 1000 / Size 2000 / Apply / Cancel
+-- Hitbox controls
 local sizeRow = Instance.new("Frame")
 sizeRow.Parent = panel
 sizeRow.Position = UDim2.new(0, 12, 0, 508)
 sizeRow.Size = UDim2.new(1, -24, 0, 40)
 sizeRow.BackgroundTransparency = 1
-sizeRow.ZIndex = 21
+sizeRow.ZIndex = 31
 local sizeLayout = Instance.new("UIListLayout")
 sizeLayout.Parent = sizeRow
 sizeLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -433,7 +479,8 @@ local function makeSmallBtn(text, cb)
     b.TextColor3 = TEXT_COL
     b.Font = Enum.Font.GothamMedium
     b.TextSize = 12
-    b.ZIndex = 22
+    b.ZIndex = 32
+    b.Active = true
     local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 10); c.Parent = b
     b.MouseButton1Click:Connect(cb)
     return b
@@ -467,7 +514,7 @@ local cancelBtn = makeSmallBtn("Cancel", function()
     end
 end)
 
--- 11) Auto-reapply on respawn (hitbox never off until Cancel)
+-- auto reapply on respawn
 local function hookRespawn(plr)
     plr.CharacterAdded:Connect(function()
         task.wait(1)
@@ -478,20 +525,22 @@ local function hookRespawn(plr)
         end
     end)
 end
-
 for _, p in ipairs(Players:GetPlayers()) do hookRespawn(p) end
 Players.PlayerAdded:Connect(hookRespawn)
 
 -- ============================================================
---  12) TOUCH BAR / PANEL VISIBILITY
+--  OPEN PANEL FUNCTION (assigned to openPanel var)
 -- ============================================================
-touchBar.MouseButton1Click:Connect(function()
+openPanel = function()
     panel.Visible = true
+    panel.ZIndex = 30
     touchBar.Visible = false
     refreshPlayerList()
-end)
+end
 
--- Tap empty panel background -> minimize
+-- ============================================================
+--  MINIMIZE (tap empty panel background)
+-- ============================================================
 panel.InputBegan:Connect(function(i)
     if (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1)
         and i.Target == panel then
@@ -500,7 +549,4 @@ panel.InputBegan:Connect(function(i)
     end
 end)
 
--- ============================================================
---  Done
--- ============================================================
-if notify then notify("IY Glass", "Loaded. Tap the ⚙ floating bar.") end
+if notify then notify("IY Glass", "Loaded. Tap the IY circle.") end
