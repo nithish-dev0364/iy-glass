@@ -32,6 +32,7 @@ end
 -- ============================================================
 local Players          = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
+local TweenService     = game:GetService("TweenService")
 local CoreGui          = game:GetService("CoreGui")
 
 local LP = Players.LocalPlayer
@@ -47,7 +48,6 @@ local KEY_BG         = Color3.fromRGB(58, 58, 68)
 local KEY_BG_T       = 0.12
 local KEY_SPECIAL    = Color3.fromRGB(88, 88, 102)
 local ACCENT_ON      = Color3.fromRGB(46, 204, 113)
-local ACCENT_BLUE    = Color3.fromRGB(52, 152, 219)
 
 local function makeGlass(parent, size, pos, radius)
     local f = Instance.new("Frame")
@@ -126,41 +126,28 @@ task.spawn(function()
             if v.Parent then v.Parent.Visible = false end
         end
         if (v:IsA("TextButton") or v:IsA("TextLabel")) and v.Text == "IY" then
-            if v.Parent and v.Parent.Name ~= "E_Floating" then
+            if v.Parent and v.Parent.Name ~= "F_Floating" then
                 v.Parent.Visible = false
             end
         end
     end
 end)
 
--- ---------- Backdrop ----------
-local backdrop = Instance.new("TextButton")
-backdrop.Name = "GlassBackdrop"
-backdrop.Parent = sg
-backdrop.Size = UDim2.fromScale(1, 1)
-backdrop.Position = UDim2.fromScale(0, 0)
-backdrop.BackgroundTransparency = 1
-backdrop.Text = ""
-backdrop.AutoButtonColor = false
-backdrop.Active = true
-backdrop.ZIndex = 8
-backdrop.Visible = false
-
 -- ============================================================
---  FLOATING "E" BUTTON
+--  FLOATING "F" BUTTON (Small 46x46, smooth drag)
 -- ============================================================
 local touchBar = Instance.new("TextButton")
-touchBar.Name = "E_Floating"
+touchBar.Name = "F_Floating"
 touchBar.Parent = sg
-touchBar.Size = UDim2.new(0, 58, 0, 58)
-touchBar.Position = UDim2.new(1, -72, 0.5, -29)
+touchBar.Size = UDim2.new(0, 46, 0, 46)
+touchBar.Position = UDim2.new(1, -60, 0.5, -23)
 touchBar.BackgroundColor3 = GLASS_BG
 touchBar.BackgroundTransparency = GLASS_BG_T
 touchBar.BorderSizePixel = 0
-touchBar.Text = "E"
+touchBar.Text = "F"
 touchBar.TextColor3 = TEXT_COL
 touchBar.Font = Enum.Font.GothamBold
-touchBar.TextSize = 25
+touchBar.TextSize = 22
 touchBar.AutoButtonColor = false
 touchBar.Active = true
 touchBar.ZIndex = 50
@@ -178,7 +165,12 @@ tbs.Parent = touchBar
 -- ============================================================
 --  FULL GLASS PANEL — EXACT IY PLACE & SIZE (250 x 220)
 -- ============================================================
-local panel = makeGlass(sg, UDim2.new(0, 250, 0, 220), UDim2.new(1, -250, 1, -220), 12)
+local PANEL_CLOSED_Y = UDim2.new(1, -250, 1, -220)
+local PANEL_OPEN_Y   = UDim2.new(1, -250, 1, -220)
+local PANEL_HIDDEN_POS = UDim2.new(1, -250, 1, 40)   -- below screen
+local PANEL_VISIBLE_POS = UDim2.new(1, -250, 1, -220) -- original IY spot
+
+local panel = makeGlass(sg, UDim2.new(0, 250, 0, 220), PANEL_HIDDEN_POS, 12)
 panel.Visible = false
 panel.Active = false
 panel.ZIndex = 10
@@ -284,7 +276,7 @@ local function runIYCommand(str)
 end
 
 -- ============================================================
---  COMPACT KEYBOARD (fits inside 250x220 panel)
+--  COMPACT KEYBOARD
 -- ============================================================
 local keyboardFrame = Instance.new("Frame")
 keyboardFrame.Parent = panel
@@ -452,22 +444,47 @@ runBtn.InputEnded:Connect(function(i)
 end)
 
 -- ============================================================
---  OPEN / MINIMIZE
+--  OPEN / MINIMIZE WITH SMOOTH SLIDE ANIMATION
 -- ============================================================
+local TWEEN_INFO = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+local isOpen = false
+local isAnimating = false
+
 local function openPanel()
+    if isOpen or isAnimating then return end
+    isAnimating = true
+    isOpen = true
+
     panel.Visible = true
-    backdrop.Visible = true
-    touchBar.Visible = false
+    panel.Position = PANEL_HIDDEN_POS
     cmdBox.Text = currentText
+
+    local t = TweenService:Create(panel, TWEEN_INFO, { Position = PANEL_VISIBLE_POS })
+    t:Play()
+    t.Completed:Connect(function()
+        isAnimating = false
+    end)
+
+    touchBar.Visible = false
 end
 
 local function minimizePanel()
-    panel.Visible = false
-    backdrop.Visible = false
-    touchBar.Visible = true
+    if not isOpen or isAnimating then return end
+    isAnimating = true
+    isOpen = false
+
+    local t = TweenService:Create(panel, TWEEN_INFO, { Position = PANEL_HIDDEN_POS })
+    t:Play()
+    t.Completed:Connect(function()
+        panel.Visible = false
+        isAnimating = false
+        touchBar.Visible = true
+    end)
 end
 
-local function bindMinimize(b)
+-- Minimize ONLY via close button (not backdrop)
+local function bindClose(b)
     local last = 0
     local function fire()
         local now = tick()
@@ -483,18 +500,19 @@ local function bindMinimize(b)
     end)
 end
 
-bindMinimize(closeBtn)
-bindMinimize(backdrop)
+bindClose(closeBtn)
 
 -- ============================================================
---  "E" BUTTON: TOUCH TO OPEN + DRAG
+--  "F" BUTTON: SMOOTH DRAG + TAP TO OPEN
 -- ============================================================
-local cDragging, cMoved, cStartPos, cStartTouch = false, false, nil, nil
+local cDragging, cMoved = false, false
+local cStartPos, cStartTouch = nil, nil
 local lastCOpen = 0
+local DRAG_THRESHOLD = 6  -- pixels moved = drag (not tap)
 
-local function tryOpenFromE()
+local function tryOpenFromF()
     local now = tick()
-    if now - lastCOpen < 0.4 then return end
+    if now - lastCOpen < 0.35 then return end
     lastCOpen = now
     openPanel()
 end
@@ -513,12 +531,14 @@ touchBar.InputChanged:Connect(function(input)
     if not cDragging then return end
     if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
         local delta = Vector2.new(input.Position.X - cStartTouch.X, input.Position.Y - cStartTouch.Y)
-        if math.abs(delta.X) > 10 or math.abs(delta.Y) > 10 then
+        if not cMoved and (math.abs(delta.X) > DRAG_THRESHOLD or math.abs(delta.Y) > DRAG_THRESHOLD) then
             cMoved = true
+        end
+        if cMoved then
             local viewport = workspace.CurrentCamera.ViewportSize
             local target = Vector2.new(
-                math.clamp(cStartPos.X + delta.X, 0, math.max(0, viewport.X - 58)),
-                math.clamp(cStartPos.Y + delta.Y, 0, math.max(0, viewport.Y - 58))
+                math.clamp(cStartPos.X + delta.X, 0, math.max(0, viewport.X - 46)),
+                math.clamp(cStartPos.Y + delta.Y, 0, math.max(0, viewport.Y - 46))
             )
             touchBar.Position = UDim2.new(0, target.X, 0, target.Y)
             touchBar.AnchorPoint = Vector2.new(0, 0)
@@ -529,15 +549,16 @@ end)
 touchBar.InputEnded:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
         if cDragging and not cMoved then
-            tryOpenFromE()
+            tryOpenFromF()
         end
         cDragging = false
     end
 end)
 
-touchBar.Activated:Connect(function()
+-- Mouse fallback only (not double-firing on touch)
+touchBar.MouseButton1Click:Connect(function()
     if not cMoved then
-        tryOpenFromE()
+        tryOpenFromF()
     end
 end)
 
@@ -546,8 +567,8 @@ end)
 -- ============================================================
 touchBar.Visible = true
 task.spawn(function()
-    task.wait(0.5)
+    task.wait(0.6)
     openPanel()
 end)
 
-if notify then notify("IY Glass", "Ready! Tap E to open keyboard.") end
+if notify then notify("IY Glass", "Ready! Tap F to open keyboard.") end
