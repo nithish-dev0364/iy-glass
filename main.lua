@@ -1,11 +1,11 @@
 --[[
-    ELITE SCRIPT — ELITE LABS EDITION v3.5
+    ELITE SCRIPT — ELITE LABS EDITION v3.4
     Creators: NANI • NITHISH • SEYAL
     - Floating "I" Button (Smooth Global Drag + Tap)
     - Center Medium Glass Panel + Top Drag Grip
-    - Top-Right Hit Alert Popup (Auto-detects punch/weapon hit + 1-Tap SET -> hitbox <name> 2000)
-    - 4 Tabs: ⚙ Default (LIVE + Speed + Noclip + Auto-Typer + Hit Alert + Reset + Rejoin) | ⚡ Powers | 🟢 Active (RE + OFF) | 👑 Credits
-    - Continuous Hitbox (White Transparent + Red Leg Light + CanTouch/CanQuery/Massless, cap 2000)
+    - 4 Tabs: ⚙ Default (LIVE Script Users + Server Count + Speed + Noclip + Auto-Typer + Reset + Rejoin) | ⚡ Powers | 🟢 Active (RE + OFF) | 👑 Credits
+    - Fixed Continuous Hitbox (White Transparent + Red Leg Light + CanTouch/CanQuery/Massless)
+    - 1-Tap "RE" Button: Auto-pastes command into command bar & presses Enter itself
 ]]
 
 -- ============================================================
@@ -238,7 +238,6 @@ local CoreGui          = game:GetService("CoreGui")
 local LP = Players.LocalPlayer
 local scriptAlive = true
 local scriptConnections = {}
-local charAlertConns = {}
 local DEFAULT_GRAVITY = workspace.Gravity
 
 local function trackConn(conn)
@@ -382,7 +381,7 @@ panelTitle.Parent = headerDrag
 panelTitle.Size = UDim2.new(1, -48, 0, 18)
 panelTitle.Position = UDim2.new(0, 12, 0, 15)
 panelTitle.BackgroundTransparency = 1
-panelTitle.Text = "ELITE LABS  •  SMART IY v3.5"
+panelTitle.Text = "ELITE LABS  •  SMART IY v3.4"
 panelTitle.TextColor3 = THEME.TEXT
 panelTitle.Font = Enum.Font.GothamBold
 panelTitle.TextSize = 11
@@ -413,7 +412,7 @@ cmdBox.Position = UDim2.new(0, 12, 0, 40)
 cmdBox.BackgroundColor3 = THEME.BG_SUB
 cmdBox.BackgroundTransparency = 0.15
 cmdBox.BorderSizePixel = 0
-cmdBox.PlaceholderText = "Type command (ex: hitbox nith 2000, locate nith, fly)"
+cmdBox.PlaceholderText = "Type command (ex: hitbox nith 20, locate nith, fly)"
 cmdBox.PlaceholderColor3 = THEME.TEXT_DIM
 cmdBox.Text = ""
 cmdBox.TextColor3 = THEME.TEXT
@@ -684,7 +683,7 @@ local function applyLegGlow(char)
 end
 
 local function applyCustomHitbox(targetQuery, sizeNum)
-    sizeNum = math.clamp(tonumber(sizeNum) or 15, 2, 2000)
+    sizeNum = math.clamp(tonumber(sizeNum) or 15, 2, 50)
     targetQuery = tostring(targetQuery or "all"):lower()
 
     if targetQuery == "all" or targetQuery == "others" then
@@ -873,7 +872,6 @@ local currentWalkSpeed = 16
 local speedLocked      = false
 local noclipEnabled    = false
 local autoTypeEnabled  = true
-local hitAlertEnabled  = true
 local floatEnabled     = false
 local floatPart        = nil
 local infJumpEnabled   = false
@@ -1351,392 +1349,7 @@ local function runIYCommand(str, skipTrack)
 end
 
 -- ============================================================
---  TOP-RIGHT HIT ALERT NOTIFICATION (1-TAP "SET" -> HITBOX 2000)
--- ============================================================
-local hitToastHolder = Instance.new("Frame")
-hitToastHolder.Name = "HitToastHolder"
-hitToastHolder.Parent = sg
-hitToastHolder.AnchorPoint = Vector2.new(1, 0)
-hitToastHolder.Position = UDim2.new(1, -12, 0, 12)
-hitToastHolder.Size = UDim2.new(0, 224, 0, 160)
-hitToastHolder.BackgroundTransparency = 1
-hitToastHolder.ZIndex = 70
-
-local toastLayout = Instance.new("UIListLayout", hitToastHolder)
-toastLayout.FillDirection = Enum.FillDirection.Vertical
-toastLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
-toastLayout.VerticalAlignment = Enum.VerticalAlignment.Top
-toastLayout.Padding = UDim.new(0, 6)
-toastLayout.SortOrder = Enum.SortOrder.LayoutOrder
-
-local activeToasts = {} -- [attacker] = entry
-local toastOrder   = {} -- array of attacker keys (oldest first)
-local toastSeq     = 0
-local TOAST_DURATION = 7
-
-local function removeFromToastOrder(attacker)
-    for i = #toastOrder, 1, -1 do
-        if toastOrder[i] == attacker then
-            table.remove(toastOrder, i)
-        end
-    end
-end
-
-local function dismissToast(attacker)
-    local entry = activeToasts[attacker]
-    if not entry or entry.closing then return end
-    entry.closing = true
-    activeToasts[attacker] = nil
-    removeFromToastOrder(attacker)
-
-    pcall(function()
-        if entry.timerTween then entry.timerTween:Cancel() end
-        local slideOut = TweenService:Create(
-            entry.card,
-            TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
-            { Position = UDim2.new(0, 250, 0, 0) }
-        )
-        slideOut:Play()
-        slideOut.Completed:Connect(function()
-            pcall(function() entry.slot:Destroy() end)
-        end)
-        task.delay(0.3, function()
-            pcall(function()
-                if entry.slot and entry.slot.Parent then entry.slot:Destroy() end
-            end)
-        end)
-    end)
-end
-
-local function clearAllToasts()
-    local keys = {}
-    for k in pairs(activeToasts) do table.insert(keys, k) end
-    for _, k in ipairs(keys) do dismissToast(k) end
-end
-
-local function startToastTimer(entry, attacker)
-    entry.token = (entry.token or 0) + 1
-    local myToken = entry.token
-    pcall(function()
-        if entry.timerTween then entry.timerTween:Cancel() end
-        entry.timerBar.Size = UDim2.new(1, 0, 0, 2)
-        local tw = TweenService:Create(
-            entry.timerBar,
-            TweenInfo.new(TOAST_DURATION, Enum.EasingStyle.Linear),
-            { Size = UDim2.new(0, 0, 0, 2) }
-        )
-        entry.timerTween = tw
-        tw:Play()
-    end)
-    task.delay(TOAST_DURATION, function()
-        if scriptAlive and activeToasts[attacker] == entry and entry.token == myToken then
-            dismissToast(attacker)
-        end
-    end)
-end
-
-local function showHitNotification(attacker, dmg, viaWeapon)
-    if not scriptAlive or not hitAlertEnabled or not attacker or attacker == LP then return end
-
-    local subText = (viaWeapon and "Weapon hit" or "Hit you")
-        .. ((dmg and dmg >= 1) and ("  •  -" .. math.floor(dmg + 0.5) .. " HP") or "")
-
-    -- Refresh existing popup if same attacker hits again
-    local existing = activeToasts[attacker]
-    if existing and not existing.closing then
-        pcall(function()
-            existing.subLbl.Text = subText
-        end)
-        startToastTimer(existing, attacker)
-        return
-    end
-
-    -- Keep max 3 small popups on screen
-    while #toastOrder >= 3 do
-        dismissToast(toastOrder[1])
-    end
-
-    toastSeq = toastSeq + 1
-
-    local slot = Instance.new("Frame")
-    slot.Name = "HitToastSlot"
-    slot.Parent = hitToastHolder
-    slot.Size = UDim2.new(1, 0, 0, 44)
-    slot.BackgroundTransparency = 1
-    slot.LayoutOrder = -toastSeq
-    slot.ZIndex = 71
-
-    local card = Instance.new("Frame")
-    card.Parent = slot
-    card.Size = UDim2.new(1, 0, 1, 0)
-    card.Position = UDim2.new(0, 240, 0, 0) -- start off-screen right
-    card.BackgroundColor3 = THEME.BG_DARK
-    card.BackgroundTransparency = 0.08
-    card.BorderSizePixel = 0
-    card.ClipsDescendants = true
-    card.Active = true
-    card.ZIndex = 72
-    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
-
-    local cardStroke = Instance.new("UIStroke", card)
-    cardStroke.Color = THEME.ROSE
-    cardStroke.Transparency = 0.32
-    cardStroke.Thickness = 1.2
-
-    -- Small icon badge
-    local badge = Instance.new("TextLabel")
-    badge.Parent = card
-    badge.Size = UDim2.new(0, 24, 0, 24)
-    badge.Position = UDim2.new(0, 7, 0.5, -12)
-    badge.BackgroundColor3 = THEME.ROSE
-    badge.BackgroundTransparency = 0.78
-    badge.BorderSizePixel = 0
-    badge.Text = viaWeapon and "⚔" or "!"
-    badge.TextColor3 = THEME.ROSE
-    badge.Font = Enum.Font.GothamBlack
-    badge.TextSize = 12
-    badge.ZIndex = 73
-    Instance.new("UICorner", badge).CornerRadius = UDim.new(0, 6)
-
-    -- Attacker name
-    local nameLbl = Instance.new("TextLabel")
-    nameLbl.Parent = card
-    nameLbl.Size = UDim2.new(1, -108, 0, 16)
-    nameLbl.Position = UDim2.new(0, 36, 0, 6)
-    nameLbl.BackgroundTransparency = 1
-    nameLbl.Text = attacker.DisplayName
-    nameLbl.TextColor3 = THEME.TEXT
-    nameLbl.Font = Enum.Font.GothamBold
-    nameLbl.TextSize = 11
-    nameLbl.TextXAlignment = Enum.TextXAlignment.Left
-    nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
-    nameLbl.ZIndex = 73
-
-    -- Sub info
-    local subLbl = Instance.new("TextLabel")
-    subLbl.Parent = card
-    subLbl.Size = UDim2.new(1, -108, 0, 13)
-    subLbl.Position = UDim2.new(0, 36, 0, 22)
-    subLbl.BackgroundTransparency = 1
-    subLbl.Text = subText
-    subLbl.TextColor3 = THEME.TEXT_DIM
-    subLbl.Font = Enum.Font.Gotham
-    subLbl.TextSize = 9
-    subLbl.TextXAlignment = Enum.TextXAlignment.Left
-    subLbl.TextTruncate = Enum.TextTruncate.AtEnd
-    subLbl.ZIndex = 73
-
-    -- 1-Tap SET button -> runs "hitbox <name> 2000"
-    local setBtn = Instance.new("TextButton")
-    setBtn.Parent = card
-    setBtn.Size = UDim2.new(0, 44, 0, 24)
-    setBtn.Position = UDim2.new(1, -68, 0.5, -12)
-    setBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    setBtn.BackgroundTransparency = 0.05
-    setBtn.BorderSizePixel = 0
-    setBtn.Text = "SET"
-    setBtn.TextColor3 = THEME.TEXT
-    setBtn.Font = Enum.Font.GothamBlack
-    setBtn.TextSize = 10
-    setBtn.ZIndex = 74
-    Instance.new("UICorner", setBtn).CornerRadius = UDim.new(0, 6)
-    local setGrad = addAccentGradient(setBtn, 30)
-
-    -- Tiny dismiss X
-    local xBtn = Instance.new("TextButton")
-    xBtn.Parent = card
-    xBtn.Size = UDim2.new(0, 18, 0, 24)
-    xBtn.Position = UDim2.new(1, -22, 0.5, -12)
-    xBtn.BackgroundTransparency = 1
-    xBtn.Text = "✕"
-    xBtn.TextColor3 = THEME.TEXT_DIM
-    xBtn.Font = Enum.Font.GothamBold
-    xBtn.TextSize = 10
-    xBtn.ZIndex = 74
-
-    -- Bottom shrinking timer bar
-    local timerBar = Instance.new("Frame")
-    timerBar.Parent = card
-    timerBar.AnchorPoint = Vector2.new(0, 1)
-    timerBar.Position = UDim2.new(0, 0, 1, 0)
-    timerBar.Size = UDim2.new(1, 0, 0, 2)
-    timerBar.BackgroundColor3 = THEME.ROSE
-    timerBar.BorderSizePixel = 0
-    timerBar.ZIndex = 74
-
-    local entry = {
-        slot = slot,
-        card = card,
-        subLbl = subLbl,
-        timerBar = timerBar,
-        closing = false,
-        token = 0,
-    }
-    activeToasts[attacker] = entry
-    table.insert(toastOrder, attacker)
-
-    setBtn.Activated:Connect(function()
-        if entry.closing then return end
-        local cmd = "hitbox " .. attacker.Name .. " 2000"
-        runIYCommand(cmd)
-        pcall(function()
-            setGrad.Enabled = false
-            setBtn.BackgroundColor3 = THEME.GREEN
-            setBtn.Text = "✓"
-        end)
-        if notify then notify("Elite Labs", "Hitbox 2000 set on " .. attacker.DisplayName) end
-        task.delay(0.28, function()
-            dismissToast(attacker)
-        end)
-    end)
-
-    xBtn.Activated:Connect(function()
-        dismissToast(attacker)
-    end)
-
-    -- Smooth slide-in animation
-    TweenService:Create(
-        card,
-        TweenInfo.new(0.26, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-        { Position = UDim2.new(0, 0, 0, 0) }
-    ):Play()
-
-    startToastTimer(entry, attacker)
-end
-
--- Attacker detection helpers (creator tag -> recent touch -> closest nearby player)
-local function getPlayerFromHitPart(part)
-    if not part then return nil, false end
-    local viaTool = (part:FindFirstAncestorOfClass("Tool") ~= nil)
-    local cur = part
-    while cur and cur ~= workspace do
-        if cur:IsA("Model") then
-            local plr = Players:GetPlayerFromCharacter(cur)
-            if plr and plr ~= LP then
-                return plr, viaTool
-            end
-        end
-        cur = cur.Parent
-    end
-    return nil, false
-end
-
-local function getTagAttacker(hum)
-    for _, tagName in ipairs({"creator", "Creator", "LastAttacker", "Attacker", "killer"}) do
-        local tag = hum:FindFirstChild(tagName)
-        if tag and tag:IsA("ObjectValue") and tag.Value then
-            if tag.Value:IsA("Player") and tag.Value ~= LP then
-                return tag.Value
-            elseif tag.Value:IsA("Model") then
-                local plr = Players:GetPlayerFromCharacter(tag.Value)
-                if plr and plr ~= LP then return plr end
-            end
-        end
-    end
-    return nil
-end
-
-local function findNearbyAttacker(myPos)
-    local bestPlr, bestScore, bestWeapon = nil, math.huge, false
-    for _, p in ipairs(Players:GetPlayers()) do
-        if p ~= LP and p.Character then
-            local hrp = p.Character:FindFirstChild("HumanoidRootPart")
-            if hrp then
-                local dist = (hrp.Position - myPos).Magnitude
-                if dist <= 22 then
-                    local hasWeapon = (p.Character:FindFirstChildOfClass("Tool") ~= nil)
-                    -- Prioritize someone holding a weapon when close
-                    local score = hasWeapon and (dist * 0.6) or dist
-                    if score < bestScore then
-                        bestScore = score
-                        bestPlr = p
-                        bestWeapon = hasWeapon
-                    end
-                end
-            end
-        end
-    end
-    return bestPlr, bestWeapon
-end
-
-local function disconnectCharAlertConns()
-    for _, c in ipairs(charAlertConns) do
-        pcall(function() c:Disconnect() end)
-    end
-    charAlertConns = {}
-end
-
-local function hookCharacterHitAlert(char)
-    disconnectCharAlertConns()
-    if not char or not scriptAlive then return end
-
-    local hum = char:WaitForChild("Humanoid", 5)
-    local hrp = char:WaitForChild("HumanoidRootPart", 5)
-    if not hum or not scriptAlive then return end
-
-    local lastHealth = hum.Health
-    local lastTouchPlr, lastTouchTime, lastTouchWeapon = nil, 0, false
-    local lastNotifyPerPlr = {}
-
-    local function bindTouch(part)
-        if not part:IsA("BasePart") then return end
-        local tc = part.Touched:Connect(function(hit)
-            if not scriptAlive or not hitAlertEnabled then return end
-            local plr, viaTool = getPlayerFromHitPart(hit)
-            if plr then
-                lastTouchPlr = plr
-                lastTouchTime = tick()
-                lastTouchWeapon = viaTool
-            end
-        end)
-        table.insert(charAlertConns, tc)
-    end
-
-    for _, desc in ipairs(char:GetChildren()) do
-        bindTouch(desc)
-    end
-    table.insert(charAlertConns, char.ChildAdded:Connect(bindTouch))
-
-    local hc = hum.HealthChanged:Connect(function(newHealth)
-        if not scriptAlive then return end
-        local dmg = lastHealth - newHealth
-        lastHealth = newHealth
-
-        if not hitAlertEnabled or dmg < 0.5 then return end
-
-        local now = tick()
-        local attacker = getTagAttacker(hum)
-        local viaWeapon = false
-
-        if attacker and attacker.Character and attacker.Character:FindFirstChildOfClass("Tool") then
-            viaWeapon = true
-        elseif lastTouchPlr and (now - lastTouchTime) <= 2.0 then
-            attacker = lastTouchPlr
-            viaWeapon = lastTouchWeapon
-        elseif hrp then
-            attacker, viaWeapon = findNearbyAttacker(hrp.Position)
-        end
-
-        if attacker then
-            local prev = lastNotifyPerPlr[attacker] or 0
-            if (now - prev) >= 1.5 then
-                lastNotifyPerPlr[attacker] = now
-                showHitNotification(attacker, dmg, viaWeapon)
-            end
-        end
-    end)
-    table.insert(charAlertConns, hc)
-end
-
-if LP.Character then
-    task.spawn(hookCharacterHitAlert, LP.Character)
-end
-trackConn(LP.CharacterAdded:Connect(function(char)
-    task.spawn(hookCharacterHitAlert, char)
-end))
-
--- ============================================================
---  TAB 1: ⚙ DEFAULT (LIVE + SPEED + NOCLIP + AUTO-TYPER + HIT ALERT + RESET + REJOIN)
+--  TAB 1: ⚙ DEFAULT (LIVE COUNT + SERVER + SPEED + NOCLIP + AUTO-TYPER + RESET + REJOIN)
 -- ============================================================
 local liveCard = Instance.new("Frame")
 liveCard.Parent = pageDefault
@@ -1799,6 +1412,7 @@ trackConn(Players.PlayerRemoving:Connect(function()
     task.defer(updateServerCount)
 end))
 
+-- Global Live Script Users Heartbeat (Firebase RTDB REST API)
 task.spawn(function()
     while scriptAlive do
         updateServerCount()
@@ -2003,44 +1617,12 @@ autoTypeBtn.Activated:Connect(function()
     autoTypeDot.BackgroundColor3 = autoTypeEnabled and THEME.GREEN or THEME.ROSE
 end)
 
--- 4. Hit Alert Popup Toggle
-local hitAlertBtn = Instance.new("TextButton")
-hitAlertBtn.Parent = pageDefault
-hitAlertBtn.Size = UDim2.new(1, 0, 0, 29)
-hitAlertBtn.BackgroundColor3 = THEME.BG_SUB
-hitAlertBtn.BackgroundTransparency = 0.15
-hitAlertBtn.BorderSizePixel = 0
-hitAlertBtn.Text = "  ⚔ Hit Alert Popup : ON"
-hitAlertBtn.TextColor3 = THEME.TEXT
-hitAlertBtn.Font = Enum.Font.GothamBold
-hitAlertBtn.TextSize = 11
-hitAlertBtn.TextXAlignment = Enum.TextXAlignment.Left
-hitAlertBtn.LayoutOrder = 4
-hitAlertBtn.ZIndex = 16
-Instance.new("UICorner", hitAlertBtn).CornerRadius = UDim.new(0, 8)
-
-local hitAlertDot = Instance.new("Frame")
-hitAlertDot.Parent = hitAlertBtn
-hitAlertDot.Size = UDim2.new(0, 10, 0, 10)
-hitAlertDot.Position = UDim2.new(1, -20, 0.5, -5)
-hitAlertDot.BackgroundColor3 = THEME.GREEN
-hitAlertDot.BorderSizePixel = 0
-hitAlertDot.ZIndex = 17
-Instance.new("UICorner", hitAlertDot).CornerRadius = UDim.new(1, 0)
-
-hitAlertBtn.Activated:Connect(function()
-    hitAlertEnabled = not hitAlertEnabled
-    hitAlertBtn.Text = hitAlertEnabled and "  ⚔ Hit Alert Popup : ON" or "  ⚔ Hit Alert Popup : OFF"
-    hitAlertDot.BackgroundColor3 = hitAlertEnabled and THEME.GREEN or THEME.ROSE
-    if not hitAlertEnabled then clearAllToasts() end
-end)
-
--- 5. Reset Script & Clean Rejoin Row
+-- 4. Reset Script & Clean Rejoin Row
 local actionRow = Instance.new("Frame")
 actionRow.Parent = pageDefault
 actionRow.Size = UDim2.new(1, 0, 0, 29)
 actionRow.BackgroundTransparency = 1
-actionRow.LayoutOrder = 5
+actionRow.LayoutOrder = 4
 actionRow.ZIndex = 16
 
 local resetScriptBtn = Instance.new("TextButton")
@@ -2074,7 +1656,6 @@ local function totalResetScript()
     for _, p in ipairs(Players:GetPlayers()) do clearCustomHitbox(p) end
     activeHitboxTargets = {}
     clearAllLocate()
-    clearAllToasts()
     setFly(false)
     setSwim(false)
     setNoclip(false)
@@ -2117,7 +1698,6 @@ cYesBtn.Activated:Connect(function()
     scriptAlive = false
     pcall(leaveLiveSession)
     totalResetScript()
-    disconnectCharAlertConns()
     for _, conn in ipairs(scriptConnections) do pcall(function() conn:Disconnect() end) end
     pcall(function() sg:Destroy() end)
     local ok = pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP) end)
@@ -2128,27 +1708,27 @@ end)
 --  TAB 2: ⚡ POWERS (CUSTOM ORDER)
 -- ============================================================
 local POWERS_GUIDE = {
-    { cmd = "hitbox ",         desc = "White hitbox + red legs. Ex: hitbox nith 2000", instant = false },
-    { cmd = "goto ",           desc = "Teleport to player. Ex: goto nith",             instant = false },
-    { cmd = "view ",           desc = "Spectate player. Ex: view nith (unview)",       instant = false },
-    { cmd = "fly",             desc = "Smooth mobile fly (unfly to stop)",             instant = true  },
-    { cmd = "noclip",          desc = "Walk through walls (clip to stop)",             instant = true  },
-    { cmd = "tptool",          desc = "Click/Tap anywhere to teleport tool",           instant = true  },
-    { cmd = "locate ",         desc = "Red bouncing arrow + HP bar. Ex: locate nith",  instant = false },
-    { cmd = "esp",             desc = "Player names + highlight (unesp to stop)",      instant = true  },
-    { cmd = "infjump",         desc = "Infinite air jump (uninfjump to stop)",         instant = true  },
-    { cmd = "float",           desc = "Flat neon pad under feet (unfloat)",            instant = true  },
-    { cmd = "tpwalk 2",        desc = "Teleport walk boost (untpwalk to stop)",        instant = true  },
-    { cmd = "jp 100",          desc = "JumpPower boost (default 50)",                  instant = true  },
-    { cmd = "fullbright",      desc = "Remove darkness (unfullbright to undo)",        instant = true  },
-    { cmd = "swim",            desc = "Swim in air anywhere (unswim to stop)",         instant = true  },
-    { cmd = "spin",            desc = "Spin character fast (unspin to stop)",          instant = true  },
-    { cmd = "bring ",          desc = "Bring player to you. Ex: bring nith",           instant = false },
-    { cmd = "god",             desc = "Semi-god mode (ungod to stop)",                 instant = true  },
-    { cmd = "invisible",       desc = "Turn invisible (visible to undo)",              instant = true  },
-    { cmd = "fling ",          desc = "Fling target player. Ex: fling nith",           instant = false },
-    { cmd = "btools",          desc = "Give building tools (client side)",             instant = true  },
-    { cmd = "dex",             desc = "Open Dex Explorer",                             instant = true  },
+    { cmd = "hitbox ",         desc = "White hitbox + red legs. Ex: hitbox nith 20",  instant = false },
+    { cmd = "goto ",           desc = "Teleport to player. Ex: goto nith",            instant = false },
+    { cmd = "view ",           desc = "Spectate player. Ex: view nith (unview)",      instant = false },
+    { cmd = "fly",             desc = "Smooth mobile fly (unfly to stop)",            instant = true  },
+    { cmd = "noclip",          desc = "Walk through walls (clip to stop)",            instant = true  },
+    { cmd = "tptool",          desc = "Click/Tap anywhere to teleport tool",          instant = true  },
+    { cmd = "locate ",         desc = "Red bouncing arrow + HP bar. Ex: locate nith", instant = false },
+    { cmd = "esp",             desc = "Player names + highlight (unesp to stop)",     instant = true  },
+    { cmd = "infjump",         desc = "Infinite air jump (uninfjump to stop)",        instant = true  },
+    { cmd = "float",           desc = "Flat neon pad under feet (unfloat)",           instant = true  },
+    { cmd = "tpwalk 2",        desc = "Teleport walk boost (untpwalk to stop)",       instant = true  },
+    { cmd = "jp 100",          desc = "JumpPower boost (default 50)",                 instant = true  },
+    { cmd = "fullbright",      desc = "Remove darkness (unfullbright to undo)",       instant = true  },
+    { cmd = "swim",            desc = "Swim in air anywhere (unswim to stop)",        instant = true  },
+    { cmd = "spin",            desc = "Spin character fast (unspin to stop)",         instant = true  },
+    { cmd = "bring ",          desc = "Bring player to you. Ex: bring nith",          instant = false },
+    { cmd = "god",             desc = "Semi-god mode (ungod to stop)",                instant = true  },
+    { cmd = "invisible",       desc = "Turn invisible (visible to undo)",             instant = true  },
+    { cmd = "fling ",          desc = "Fling target player. Ex: fling nith",          instant = false },
+    { cmd = "btools",          desc = "Give building tools (client side)",            instant = true  },
+    { cmd = "dex",             desc = "Open Dex Explorer",                            instant = true  },
 }
 
 local AUTOTYPE_WORDS = {}
@@ -2416,14 +1996,14 @@ makeCreditCard(
     1, 52,
     "👑 ELITE LABS — CREATORS",
     THEME.GOLD,
-    "Built & Designed by:  NANI  •  NITHISH  •  SEYAL\nPowered by Elite Native Engine v3.5"
+    "Built & Designed by:  NANI  •  NITHISH  •  SEYAL\nPowered by Elite Native Engine v3.4"
 )
 
 makeCreditCard(
-    2, 100,
+    2, 96,
     "⚠ RULES & REGULATIONS (USE AT YOUR OWN RISK)",
     THEME.ROSE,
-    "1. Use this script strictly at your own risk.\n2. Elite Labs is not responsible for any game bans or kicks.\n3. Do not abuse or ruin others' gameplay unnecessarily.\n4. Tap SET on Hit Alert popup to set hitbox 2000 automatically."
+    "1. Use this script strictly at your own risk.\n2. Elite Labs is not responsible for any game bans or kicks.\n3. Do not abuse or ruin others' gameplay unnecessarily.\n4. Tap RE in Active tab to instantly re-apply hitbox after respawn."
 )
 
 switchTab("default")
@@ -2564,4 +2144,4 @@ task.spawn(function()
     openPanel()
 end)
 
-if notify then notify("Elite Labs", "v3.5 Ready! Hit Alert active.") end
+if notify then notify("Elite Labs", "v3.4 Ready! Tap I to open.") end
